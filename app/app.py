@@ -1224,7 +1224,7 @@ def login():
                     threading.Thread(target=get_ad_users_and_groups, args=(cfg, True), daemon=True).start()
 
                     asset_return = session.pop('asset_return_to', '')
-                    if asset_return.startswith('/assets/') and asset_return[len('/assets/'):].isdigit():
+                    if _re.fullmatch(r'/assets/[0-9]+(?:/inventory)?', asset_return):
                         return redirect(asset_return)
                     return redirect(url_for('index'))
                 else:

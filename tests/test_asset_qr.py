@@ -1,13 +1,16 @@
 """QR rendering and access rules; no production database required."""
 import os
+import ast
+import re
+import secrets
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import patch, Mock
 from functools import wraps
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
-from flask import Flask, abort, session
+from flask import Flask, abort, session, request, redirect, url_for
 from asset_qr import asset_link, register_asset_qr
 
 
@@ -86,16 +89,48 @@ class QRTests(unittest.TestCase):
         with self.client.session_transaction() as sess:
             sess.update(user=name, is_admin=admin)
 
-    def test_anonymous_scan_returns_to_same_device(self):
+    def test_anonymous_scan_shows_guest_information_without_login(self):
         response = self.client.get('/assets/7')
+        self.assertEqual(response.status_code,200)
+        html = response.get_data(as_text=True)
+        self.assertIn('Khách',html)
+        self.assertIn('PC-&lt;test&gt;',html)
+        self.assertNotIn('SECRET-RECOVERY-KEY',html)
+        self.assertNotIn('guestInventoryLink',html)
+        self.assertEqual(response.headers['Cache-Control'],'no-store')
+        with self.client.session_transaction() as sess:
+            self.assertNotIn('asset_return_to',sess)
+            self.assertNotIn('user',sess)
+        self.assertEqual(self.client.get('/assets/999').status_code,404)
+
+    def test_guest_inventory_requires_login_and_resumes_same_device(self):
+        Cursor.open_rounds=[{'id':10,'name':'Đợt tháng 11','item_id':42,'completed':False}]
+        html = self.client.get('/assets/7').get_data(as_text=True)
+        self.assertIn('id="guestInventoryLink"',html)
+        self.assertIn('href="/assets/7/inventory"',html)
+        self.assertNotIn('id="scanInventoryForm"',html)
+        self.assertNotIn('Đợt tháng 11',html)
+        response = self.client.get('/assets/7/inventory')
         self.assertEqual(response.status_code,302)
         self.assertTrue(response.location.endswith('/login'))
         with self.client.session_transaction() as sess:
-            self.assertEqual(sess['asset_return_to'],'/assets/7')
+            self.assertEqual(sess['asset_return_to'],'/assets/7/inventory')
+        self.as_user('admin',True)
+        response = self.client.get('/assets/7/inventory')
+        self.assertEqual(response.location,'/inventory?round_id=10&item_id=42')
+        self.assertEqual(self.client.get('/assets/7').status_code,200)
+        self.assertEqual(self.client.get('/assets/7/inventory').location,response.location)
+        Cursor.open_rounds=[]
+        self.assertEqual(self.client.get('/assets/7/inventory').location,'/assets/7')
+        Cursor.open_rounds=[{'id':10,'name':'A','item_id':42,'completed':False},
+                            {'id':11,'name':'B','item_id':43,'completed':False}]
+        self.assertEqual(self.client.get('/assets/7/inventory').location,'/assets/7')
+        self.as_user('alice')
+        self.assertEqual(self.client.get('/assets/7/inventory').status_code,403)
 
     def test_detail_permissions_escaping_and_no_recovery_key(self):
         self.as_user('bob')
-        self.assertEqual(self.client.get('/assets/7').status_code,403)
+        self.assertEqual(self.client.get('/assets/7').status_code,200)
         self.as_user('ALICE')
         response = self.client.get('/assets/7')
         self.assertEqual(response.status_code,200)
@@ -107,6 +142,36 @@ class QRTests(unittest.TestCase):
         self.as_user('admin',True)
         self.assertEqual(self.client.get('/assets/7').status_code,200)
         self.assertEqual(self.client.get('/assets/999').status_code,404)
+
+    def test_actual_login_preserves_only_local_asset_return_paths(self):
+        source = Path(__file__).resolve().parents[1] / 'app/app.py'
+        module = ast.parse(source.read_text(encoding='utf-8'))
+        login = next(n for n in module.body if isinstance(n,ast.FunctionDef) and n.name=='login')
+        login.decorator_list = []
+        cfg = dict(id='test',domain_suffix='@example.local',ldap_host='dc',base_dn='DC=example',admin_group_dn='CN=Domain Admins')
+        ldap = Mock()
+        ldap.bind.return_value = True
+        ldap.entries = []
+        env = dict(request=request,session=session,redirect=redirect,url_for=url_for,_re=re,
+                   secrets=secrets,list_active_domain_configs=lambda:[cfg],
+                   get_domain_config_by_id=lambda _:cfg,Server=Mock(),Connection=Mock(return_value=ldap),
+                   write_log=Mock(),get_ad_users_and_groups=Mock())
+        exec(compile(ast.Module(body=[login],type_ignores=[]),str(source),'exec'),env)
+        self.app.add_url_rule('/',endpoint='index',view_func=lambda:'Portal')
+        self.app.add_url_rule('/login',endpoint='actual_login',view_func=env['login'],methods=['POST'])
+        for target,expected in [('/assets/7/inventory','/assets/7/inventory'),('/assets/7','/assets/7'),
+                                ('https://other.example/','/'),('//other.example/assets/7','/'),
+                                ('/assets/7/inventory?next=https://other.example','/')]:
+            with self.subTest(target=target):
+                with self.client.session_transaction() as sess:
+                    sess.clear()
+                    sess['asset_return_to'] = target
+                with patch('threading.Thread'):
+                    response = self.client.post('/login',data={'username':'admin','password':'test'})
+                self.assertEqual(response.location,expected)
+                with self.client.session_transaction() as sess:
+                    self.assertEqual(sess['user'],'admin')
+                    self.assertNotIn('asset_return_to',sess)
 
     def test_warranty_alert_summary_requires_admin(self):
         self.as_user('alice')

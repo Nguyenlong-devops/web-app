@@ -88,27 +88,41 @@ def register_asset_qr(app, get_db_connection, admin_required):
         finally:
             conn.close()
 
+    def get_open_rounds(cid):
+        conn = get_db_connection()
+        try:
+            with conn, conn.cursor(cursor_factory=RealDictCursor) as cur:
+                cur.execute('''SELECT r.id, r.name, i.id AS item_id, i.completed
+                    FROM inventory_rounds r JOIN inventory_items i ON i.round_id=r.id
+                    WHERE i.computer_id=%s AND r.status='open'
+                    ORDER BY r.created_at DESC, r.id DESC''', (cid,))
+                return cur.fetchall()
+        finally:
+            conn.close()
+
     @bp.route('/assets/<int:cid>')
     def detail(cid):
-        if not session.get('user'):
-            session['asset_return_to'] = url_for('asset_qr.detail', cid=cid)
-            return redirect(url_for('login'))
+        # QR scans are read-only guest views; inventory changes still require admin login.
         computer, users = get_computer(cid)
-        if not session.get('is_admin') and session['user'].casefold() not in {u.casefold() for u in users}:
-            abort(403, 'Bạn chỉ được xem thiết bị được cấp cho mình. Liên hệ quản trị viên để xem thiết bị khác.')
-        open_rounds = []
-        if session.get('is_admin'):
-            conn = get_db_connection()
-            try:
-                with conn, conn.cursor(cursor_factory=RealDictCursor) as cur:
-                    cur.execute('''SELECT r.id, r.name, i.id AS item_id, i.completed
-                        FROM inventory_rounds r JOIN inventory_items i ON i.round_id=r.id
-                        WHERE i.computer_id=%s AND r.status='open'
-                        ORDER BY r.created_at DESC, r.id DESC''', (cid,))
-                    open_rounds = cur.fetchall()
-            finally:
-                conn.close()
-        return render_template('asset_detail.html', computer=computer, users=users, fields=FIELDS, open_rounds=open_rounds)
+        open_rounds = get_open_rounds(cid)
+        response = app.make_response(render_template('asset_detail.html', computer=computer,
+            users=users, fields=FIELDS, open_rounds=open_rounds))
+        response.headers['Cache-Control'] = 'no-store'
+        return response
+
+    @bp.route('/assets/<int:cid>/inventory')
+    def start_inventory(cid):
+        get_computer(cid)
+        if not session.get('user'):
+            session['asset_return_to'] = url_for('asset_qr.start_inventory', cid=cid)
+            return redirect(url_for('login'))
+        if not session.get('is_admin'):
+            abort(403, 'Kiểm kê tài sản yêu cầu quyền quản trị viên.')
+        # Recheck after login: the round may have closed while credentials were entered.
+        rounds = get_open_rounds(cid)
+        if len(rounds) == 1:
+            return redirect(url_for('inventory.page', round_id=rounds[0]['id'], item_id=rounds[0]['item_id']))
+        return redirect(url_for('asset_qr.detail', cid=cid))
 
     @bp.route('/assets/<int:cid>/qr')
     @admin_required

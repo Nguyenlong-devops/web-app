@@ -15,14 +15,19 @@ in tem ngay trong pop-up của bảng, không mở tab mới khi bấm QR. Đón
 giữ vị trí cuộn và các dòng đã chọn. Trang in hàng loạt vẫn mở riêng để in A4.
 QR chứa đường dẫn `/assets/ID` nên đổi tên máy không cần in lại.
 Camera mặc định của điện thoại quét và mở đường dẫn sẽ hiển thị pop-up thông tin;
-nếu chưa đăng nhập, portal yêu cầu đăng nhập rồi quay lại đúng thiết bị.
-Nếu tài khoản là admin và thiết bị thuộc một đợt **đang mở**, pop-up có nút
+nếu chưa đăng nhập, vẫn xem được trang khách (Guest), không chuyển sang login.
+Nếu thiết bị thuộc một đợt **đang mở**, khách có nút **Kiểm kê tài sản**;
+chỉ khi bấm nút này mới yêu cầu đăng nhập bằng tài khoản admin, rồi vào đúng
+đợt và thiết bị đã quét. Phiên đăng nhập giữ trong 15 phút không hoạt động,
+không cần đăng nhập lại mỗi lần quét trong cùng trình duyệt khi phiên còn hiệu lực.
+Nếu tài khoản đã đăng nhập là admin và thiết bị thuộc một đợt **đang mở**, pop-up có nút
 **Kiểm kê tài sản**, mở đúng đợt và tự mở form của máy đã quét. Nếu có nhiều
 đợt phù hợp, chọn đợt trước khi bấm. Nếu không có đợt mở chứa thiết bị, chỉ hiện
 thông tin máy. Không phụ thuộc đợt đang được chọn trên một máy tính khác; trạng
 thái mở/đóng được lưu trên server. Quét QR và mở form không tự đánh dấu hoàn thành:
 vẫn phải đối chiếu rồi bấm **Lưu & hoàn thành**. QR đã in vẫn dùng cùng đường dẫn.
-Admin xem được mọi máy, user thường chỉ xem máy được cấp cho mình. Không hiển thị
+Trang thông tin QR là trang chỉ đọc, khách và user thường xem được thiết bị qua
+đường dẫn QR trong mạng nội bộ. Chỉ admin được chỉnh sửa/kiểm kê/in tem. Không hiển thị
 recovery key BitLocker. Quét QR không tự đánh dấu hoàn thành kiểm kê.
 
 Mở portal bằng IP/tên miền mà điện thoại truy cập được trước khi xuất QR. Nếu

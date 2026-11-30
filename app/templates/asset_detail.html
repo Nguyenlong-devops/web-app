@@ -14,7 +14,7 @@
   <div class="info-field"><dt>{{ label }}</dt><dd>{{ value(key) }}</dd></div>
 {%- endmacro %}
 <body>
-  <header class="portal-bar"><a href="/">← Infrastructure Portal</a><span>Thông tin tài sản</span></header>
+  <header class="portal-bar"><a href="/">← Infrastructure Portal</a><span>{{ 'Khách · ' if not session.get('user') else '' }}Thông tin tài sản</span></header>
   <main class="landing"><p class="eyebrow">HỒ SƠ THIẾT BỊ</p><h1>{{ computer.computer_name }}</h1><p>{{ computer.asset_code or 'Chưa có mã tài sản' }}</p><button class="button primary" onclick="document.getElementById('asset-info').showModal()">Xem thông tin thiết bị</button></main>
   <dialog id="asset-info" aria-labelledby="device-title">
     <header class="device-header">
@@ -59,7 +59,9 @@
       <section class="notes" aria-labelledby="notes-title"><h3 id="notes-title"><span class="section-number" aria-hidden="true">04</span>Ghi chú</h3><p>{{ computer.get('notes') or 'Chưa có ghi chú cho thiết bị này.' }}</p></section>
     </div>
     <footer class="device-footer"><span>Infrastructure Portal · Hồ sơ tài sản</span><div class="scan-footer-actions">
-      {% if session.get('is_admin') and open_rounds %}
+      {% if not session.get('user') and open_rounds %}
+      <a class="button primary" id="guestInventoryLink" href="{{ url_for('asset_qr.start_inventory',cid=computer.id) }}">Kiểm kê tài sản ↗</a>
+      {% elif session.get('is_admin') and open_rounds %}
       <form class="scan-inventory-form" id="scanInventoryForm" method="get" action="{{ url_for('inventory.page') }}">
         {% if open_rounds|length == 1 %}
         <input type="hidden" name="round_id" value="{{ open_rounds[0].id }}">
