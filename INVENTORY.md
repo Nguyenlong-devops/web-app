@@ -2,11 +2,12 @@
 
 ## Tem QR thiết bị trong mạng nội bộ
 
-**In hàng loạt:** tick các thiết bị trong Quản Lý Computer (checkbox đầu bảng để
-chọn tất cả dòng đang hiển thị), bấm **In QR đã chọn**. Trang xem trước chia A4
-thành 3 cột × 4 hàng, mỗi QR 40 mm; có thể in giấy hoặc chọn Save as PDF.
+**In hàng loạt:** bấm vào dòng thiết bị để chọn/bỏ chọn, hoặc tick checkbox.
+Các nút thao tác trong dòng không làm thay đổi lựa chọn. Checkbox đầu bảng để
+chọn tất cả dòng đang hiển thị, sau đó bấm **In QR đã chọn**. Trang xem trước chia A4
+thành 4 cột × 5 hàng, mỗi QR 30 mm; có thể in giấy hoặc chọn Save as PDF.
 Tối đa 500 thiết bị/lần. Dùng tỷ lệ 100%, lề 10 mm, tắt header/footer của trình
-duyệt. Mỗi tem có tên máy và mã tài sản; danh sách thiếu máy đã xóa sẽ yêu cầu tải
+duyệt. Mỗi tem chỉ có tên máy và QR; danh sách thiếu máy đã xóa sẽ yêu cầu tải
 lại thay vì tự bỏ qua. Tem QR dạng này dành cho giấy A4 thường, chưa căn theo
 mẫu giấy decal có sẵn của từng hãng.
 
@@ -14,6 +15,9 @@ Trong **Quản Lý Computer**, mỗi dòng có nút **QR**: xem trước tem, t�
 in tem ngay trong pop-up của bảng, không mở tab mới khi bấm QR. Đóng pop-up sẽ
 giữ vị trí cuộn và các dòng đã chọn. Trang in hàng loạt vẫn mở riêng để in A4.
 QR chứa đường dẫn `/assets/ID` nên đổi tên máy không cần in lại.
+Trang thông tin QR hiển thị trạng thái bảo hành cạnh ngày hết hạn: còn bao nhiêu
+ngày (xanh), còn tối đa 30 ngày hoặc hết hạn hôm nay (vàng), đã hết hạn bao nhiêu
+ngày (đỏ). Ngày trống hiển thị chưa có ngày hết hạn; tính theo ngày tại UTC+7 khi mở trang.
 Camera mặc định của điện thoại quét và mở đường dẫn sẽ hiển thị pop-up thông tin;
 nếu chưa đăng nhập, vẫn xem được trang khách (Guest), không chuyển sang login.
 Nếu thiết bị thuộc một đợt **đang mở**, khách có nút **Kiểm kê tài sản**;

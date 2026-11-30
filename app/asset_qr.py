@@ -9,7 +9,7 @@ from flask import Blueprint, abort, redirect, render_template, request, send_fil
 from psycopg2.extras import RealDictCursor
 
 from inventory import FIELDS
-from date_formats import display_date, LOCAL_TZ
+from date_formats import display_date, warranty_status, LOCAL_TZ
 
 
 def asset_link(cid):
@@ -69,7 +69,7 @@ def register_asset_qr(app, get_db_connection, admin_required):
         for cid in ids:
             link = asset_link(cid)
             labels.append({**found[cid], 'qr_src': 'data:image/svg+xml;base64,' + base64.b64encode(qr_bytes(link)).decode('ascii')})
-        return render_template('asset_qr_bulk.html', sheets=[labels[i:i+12] for i in range(0,len(labels),12)],
+        return render_template('asset_qr_bulk.html', sheets=[labels[i:i+20] for i in range(0,len(labels),20)],
                                count=len(labels), base_link=asset_link(ids[0]))
 
     def get_computer(cid):
@@ -106,7 +106,8 @@ def register_asset_qr(app, get_db_connection, admin_required):
         computer, users = get_computer(cid)
         open_rounds = get_open_rounds(cid)
         response = app.make_response(render_template('asset_detail.html', computer=computer,
-            users=users, fields=FIELDS, open_rounds=open_rounds))
+            users=users, fields=FIELDS, open_rounds=open_rounds,
+            warranty=warranty_status(computer.get('warranty_expiry_date'))))
         response.headers['Cache-Control'] = 'no-store'
         return response
 

@@ -3,10 +3,23 @@ import unittest
 from pathlib import Path
 from datetime import date, datetime, timezone
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
-from date_formats import display_date, display_time, display_changes
+from date_formats import display_date, display_time, display_changes, warranty_status
 
 
 class DateFormatTests(unittest.TestCase):
+    def test_warranty_calendar_days_and_warning_boundary(self):
+        today = date(2026,11,30)
+        for expiry, status, label in [
+            ('2026-12-31','valid','Còn hạn bảo hành · Còn 31 ngày'),
+            (date(2026,12,30),'due','Còn hạn bảo hành · Còn 30 ngày'),
+            ('2026-12-01','due','Còn hạn bảo hành · Còn 1 ngày'),
+            ('2026-11-30','due','Hết hạn bảo hành hôm nay'),
+            ('2026-11-29','expired','Đã hết hạn bảo hành 1 ngày'),
+            (None,'unknown','Chưa có ngày hết hạn bảo hành'),
+            ('invalid','unknown','Chưa có ngày hết hạn bảo hành')]:
+            with self.subTest(expiry=expiry):
+                self.assertEqual(warranty_status(expiry,today),{'status':status,'label':label})
+
     def test_date_and_unknown_values(self):
         self.assertEqual(display_date(date(2026,11,19)), '19/11/2026')
         self.assertEqual(display_date('2024-02-29'), '29/02/2024')

@@ -8,10 +8,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch, Mock
 from functools import wraps
+from datetime import datetime, timedelta
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
 from flask import Flask, abort, session, request, redirect, url_for
 from asset_qr import asset_link, register_asset_qr
+from date_formats import LOCAL_TZ
 
 
 class Cursor:
@@ -94,6 +96,8 @@ class QRTests(unittest.TestCase):
         self.assertEqual(response.status_code,200)
         html = response.get_data(as_text=True)
         self.assertIn('Khách',html)
+        self.assertIn('warranty-summary warranty-unknown',html)
+        self.assertIn('Chưa có ngày hết hạn bảo hành',html)
         self.assertIn('PC-&lt;test&gt;',html)
         self.assertNotIn('SECRET-RECOVERY-KEY',html)
         self.assertNotIn('guestInventoryLink',html)
@@ -102,6 +106,22 @@ class QRTests(unittest.TestCase):
             self.assertNotIn('asset_return_to',sess)
             self.assertNotIn('user',sess)
         self.assertEqual(self.client.get('/assets/999').status_code,404)
+
+    def test_guest_detail_shows_remaining_and_expired_warranty_days(self):
+        today = datetime.now(LOCAL_TZ).date()
+        for days, css, label in [(45,'valid','Còn 45 ngày'),(7,'due','Còn 7 ngày'),
+                                  (0,'due','Hết hạn bảo hành hôm nay'),
+                                  (-5,'expired','Đã hết hạn bảo hành 5 ngày')]:
+            with self.subTest(days=days):
+                expiry = today + timedelta(days=days)
+                computer = dict(id=7,computer_name='PC-7',asset_code='TS-007',warranty_expiry_date=expiry)
+                with patch.object(Cursor,'fetchone',return_value=computer):
+                    response = self.client.get('/assets/7')
+                html = response.get_data(as_text=True)
+                self.assertEqual(response.status_code,200)
+                self.assertIn('warranty-summary warranty-'+css,html)
+                self.assertIn(label,html)
+                self.assertIn(expiry.strftime('%d/%m/%Y'),html)
 
     def test_guest_inventory_requires_login_and_resumes_same_device(self):
         Cursor.open_rounds=[{'id':10,'name':'Đợt tháng 11','item_id':42,'completed':False}]
@@ -195,13 +215,15 @@ class QRTests(unittest.TestCase):
         html = response.get_data(as_text=True)
         self.assertEqual(response.status_code,200)
         self.assertEqual(html.count('class="qr-label"'),2)
+        self.assertNotIn('TS-007',html)
+        self.assertIn('QR 30 mm',html)
         self.assertLess(html.index('title="PC-8"'),html.index('title="PC-7"'))
         self.assertIn('data:image/svg+xml;base64,',html)
         self.assertIn('window.print()',html)
-        response = self.client.get('/assets/qr/print',query_string={'ids':','.join(map(str,range(1,14)))})
+        response = self.client.get('/assets/qr/print',query_string={'ids':','.join(map(str,range(1,22)))})
         html = response.get_data(as_text=True)
         self.assertEqual(html.count('class="sheet"'),2)
-        self.assertEqual(html.count('class="qr-label"'),13)
+        self.assertEqual(html.count('class="qr-label"'),21)
 
     def test_scan_shows_inventory_only_for_open_matching_rounds(self):
         self.as_user('admin',True)
@@ -229,6 +251,7 @@ class QRTests(unittest.TestCase):
         self.assertIn('class="qr-embedded"',html)
         self.assertIn('data-qr-page',html)
         self.assertIn('download=1',html)
+        self.assertNotIn('TS-007',html)
         self.assertIn('window.print()',html)
         self.assertNotIn('← Portal',html)
         self.assertIn('parent.closeAssetQrModal',html)

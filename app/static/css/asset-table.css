@@ -33,6 +33,10 @@
 #assetTable .asset-status-cell .badge { white-space: nowrap; }
 #assetTable td:first-child, #assetTable th:first-child { padding: 8px 4px; text-align: center; }
 #assetTable input[type="checkbox"] { margin: 0; }
+#assetTable .asset-selectable-row { cursor: pointer; }
+#assetTable .asset-selectable-row:focus-visible { outline: 2px solid var(--azure-blue, #0078d4); outline-offset: -2px; }
+#assetTable .asset-selectable-row[aria-selected="true"] > td { background: var(--sidebar-active, rgba(0,120,212,.18)); }
+#assetTable .asset-selectable-row[aria-selected="true"] > .asset-action-cell { background: var(--bg-secondary, #eef0f4); }
 #assetTable .warranty-date { white-space: nowrap; font-size: 11px; }
 #assetTable .warranty-badge { white-space: normal; font-size: 10px; padding: 3px 5px; }
 #assetTable .badge { white-space: normal; font-size: 10px; padding: 4px 6px; }

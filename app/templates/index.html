@@ -3740,7 +3740,7 @@ function renderAssetTable(list) {
     }
     const statusLabel = {in_use:'<span class="badge badge-success">Đang dùng</span>', storage:'<span class="badge badge-secondary">Lưu kho</span>'};
     tbody.innerHTML = list.map(c=>`
-        <tr data-status="${c.status}" data-warranty="${DateUI.warranty(c.warranty_expiry_date).status}">
+        <tr class="asset-selectable-row" tabindex="0" aria-selected="false" onclick="toggleAssetRowSelection(event,this)" onkeydown="toggleAssetRowSelection(event,this)" data-status="${c.status}" data-warranty="${DateUI.warranty(c.warranty_expiry_date).status}">
             <td><input type="checkbox" class="asset-row-checkbox" value="${c.id}" onchange="updateBulkDeleteBar()"></td>
             <td style="font-size:12px;font-family:monospace;">${c.asset_code||'—'}</td>
             <td style="font-size:12px;">${c.device_type||'—'}</td>
@@ -3772,6 +3772,18 @@ function renderAssetTable(list) {
 }
 
 // ─────────────────────── CHỌN NHIỀU DÒNG + XOÁ HÀNG LOẠT ───────────────────────
+function toggleAssetRowSelection(event, row) {
+    if (event.target.closest('button, a, input, select, textarea, label, [role="button"], [contenteditable]')) return;
+    if (event.type === 'keydown') {
+        if (event.target !== row || !['Enter', ' '].includes(event.key) || event.repeat) return;
+        event.preventDefault();
+    } else if (window.getSelection()?.toString()) return;
+    const checkbox = row.querySelector('.asset-row-checkbox');
+    if (!checkbox) return;
+    checkbox.checked = !checkbox.checked;
+    updateBulkDeleteBar();
+}
+
 function toggleSelectAllAssets(sourceCheckbox) {
     const checked = !!sourceCheckbox.checked;
     document.querySelectorAll('#assetTableBody .asset-row-checkbox').forEach(cb => {
@@ -3787,6 +3799,7 @@ function toggleSelectAllAssets(sourceCheckbox) {
 function updateBulkDeleteBar() {
     const boxes = Array.from(document.querySelectorAll('#assetTableBody .asset-row-checkbox'));
     const checkedBoxes = boxes.filter(cb => cb.checked);
+    boxes.forEach(cb => cb.closest('tr').setAttribute('aria-selected', String(cb.checked)));
     const bar = document.getElementById('assetBulkBar');
     const countEl = document.getElementById('assetBulkCount');
     const selectAll = document.getElementById('assetSelectAll');

@@ -5,6 +5,26 @@ from datetime import date, datetime, timezone, timedelta
 LOCAL_TZ = timezone(timedelta(hours=7))
 
 
+def warranty_status(value, today=None):
+    """Calendar-day warranty status in the portal's UTC+7 timezone."""
+    if isinstance(value, datetime):
+        value = value.date()
+    elif value and not isinstance(value, date):
+        try:
+            value = date.fromisoformat(str(value))
+        except ValueError:
+            value = None
+    if not value:
+        return {'status': 'unknown', 'label': 'Chưa có ngày hết hạn bảo hành'}
+    days = (value - (today or datetime.now(LOCAL_TZ).date())).days
+    if days < 0:
+        return {'status': 'expired', 'label': f'Đã hết hạn bảo hành {abs(days)} ngày'}
+    if days == 0:
+        return {'status': 'due', 'label': 'Hết hạn bảo hành hôm nay'}
+    return {'status': 'due' if days <= 30 else 'valid',
+            'label': f'Còn hạn bảo hành · Còn {days} ngày'}
+
+
 def display_date(value):
     if not value:
         return ''
