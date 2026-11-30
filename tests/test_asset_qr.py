@@ -29,6 +29,7 @@ class Cursor:
         self.cid = params[0]
         if 'FROM computers' in sql:
             assert 'bitlocker_c' not in sql
+            assert 'mac_lan' not in sql and 'mac_wifi' not in sql
 
     def fetchone(self):
         if 'COUNT(*) FILTER' in self.sql:

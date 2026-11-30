@@ -512,11 +512,12 @@
                     <label>Thiết Bị</label>
                     <select id="cm_type" style="height:32px;padding:0 8px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--card);color:var(--text);font-size:13px;width:100%;">
                         <option value="">-- Chọn thiết bị --</option>
-                        <option value="Desktop">Desktop</option>
-                        <option value="Laptop">Laptop</option>
                         <option value="Server">Server</option>
-                        <option value="Máy in">Máy in</option>
-                        <option value="Khác">Khác</option>
+                        <option value="Laptop">Laptop</option>
+                        <option value="PC">PC</option>
+                        <option value="Printer">Printer</option>
+                        <option value="Smartphone">Smartphone</option>
+                        <option value="Firewall">Firewall</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -562,6 +563,8 @@
                         <option value="storage">Lưu kho</option>
                     </select>
                 </div>
+                <div class="form-group"><label for="cm_mac_lan">MAC-address LAN</label><input type="text" id="cm_mac_lan" maxlength="17" placeholder="AA:BB:CC:DD:EE:FF" spellcheck="false" autocomplete="off"></div>
+                <div class="form-group"><label for="cm_mac_wifi">MAC-address Wi-Fi</label><input type="text" id="cm_mac_wifi" maxlength="17" placeholder="AA:BB:CC:DD:EE:FF" spellcheck="false" autocomplete="off"></div>
                 <div class="warranty-form-heading">Mua sắm & bảo hành</div>
                 <div class="form-group"><label for="cm_purchase_date">Ngày mua</label><input type="text" data-date placeholder="DD/MM/YYYY" inputmode="text" maxlength="10" id="cm_purchase_date"></div>
                 <div class="form-group"><label for="cm_warranty_expiry_date">Ngày hết hạn bảo hành</label><input type="text" data-date placeholder="DD/MM/YYYY" inputmode="text" maxlength="10" id="cm_warranty_expiry_date" oninput="updateComputerWarrantyHint()"></div>
@@ -1432,6 +1435,7 @@
                             <col data-weight="3.5"><col data-weight="5.5">
                             <col data-fixed-width="112"><col data-fixed-width="140">
                             <col data-weight="6.5"><col data-weight="9">
+                            <col data-fixed-width="148"><col data-fixed-width="148">
                             <col data-weight="5"><col data-fixed-width="156" style="width:156px">
                         </colgroup>
                         <thead>
@@ -1452,12 +1456,14 @@
                                 <th class="asset-user-cell" onclick="sortTable('assetTable',13)" style="cursor:pointer;user-select:none;">User <span>⇅</span></th>
                                 <th>Ngày Mua</th>
                                 <th>Hết Hạn Bảo Hành</th>
+                                <th class="asset-mac-cell">MAC LAN</th>
+                                <th class="asset-mac-cell">MAC Wi-Fi</th>
                                 <th>Ghi Chú</th>
                                 <th class="asset-action-cell">Thao tác</th>
                             </tr>
                         </thead>
                         <tbody id="assetTableBody">
-                            <tr><td colspan="18" style="text-align:center;padding:30px;color:var(--text-muted);">Đang tải...</td></tr>
+                            <tr><td colspan="20" style="text-align:center;padding:30px;color:var(--text-muted);">Đang tải...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -3734,7 +3740,7 @@ function renderAssetUser(value) {
 function renderAssetTable(list) {
     const tbody = document.getElementById('assetTableBody');
     if (!list.length) {
-        tbody.innerHTML='<tr><td colspan="18" style="text-align:center;padding:30px;color:var(--text-muted);">Chưa có máy nào. Bấm "+ Thêm Máy" để bắt đầu.</td></tr>';
+        tbody.innerHTML='<tr><td colspan="20" style="text-align:center;padding:30px;color:var(--text-muted);">Chưa có máy nào. Bấm "+ Thêm Máy" để bắt đầu.</td></tr>';
         updateBulkDeleteBar();
         return;
     }
@@ -3757,6 +3763,8 @@ function renderAssetTable(list) {
             <td class="asset-user-cell">${renderAssetUser(c.assigned_user)}</td>
             <td class="warranty-date">${DateUI.format(c.purchase_date)||'—'}</td>
             <td class="warranty-date">${DateUI.format(c.warranty_expiry_date)||'—'}<br>${assetWarrantyBadge(c)}</td>
+            <td class="asset-mac-cell">${renderAssetUser(c.mac_lan)}</td>
+            <td class="asset-mac-cell">${renderAssetUser(c.mac_wifi)}</td>
             <td style="font-size:12px;color:var(--text-soft);max-width:150px;">${c.notes||''}</td>
             <td class="asset-action-cell">
                 <div class="asset-actions">
@@ -3919,12 +3927,30 @@ function deleteDomainComputer(dn, name) {
     }).catch(()=>{ hideLoading(); showToast('Lỗi kết nối','danger'); });
 }
 
+function setComputerDeviceType(value = '') {
+    const select = document.getElementById('cm_type');
+    select.querySelectorAll('option[data-legacy]').forEach(option => option.remove());
+    const raw = String(value || '').trim();
+    const key = raw.toLowerCase().replace(/[\s_-]/g, '');
+    const aliases = {server:'Server', laptop:'Laptop', pc:'PC', desktop:'PC',
+        printer:'Printer', 'máyin':'Printer', mayin:'Printer',
+        smartphone:'Smartphone', firewall:'Firewall'};
+    const type = aliases[key] || raw;
+    if (type && !Array.from(select.options).some(option => option.value === type)) {
+        const option = new Option(`${raw} (loại cũ)`, raw);
+        option.dataset.legacy = 'true';
+        select.add(option);
+    }
+    select.value = type;
+}
+
 function openAddComputerModal() {
     document.getElementById('computerModalTitle').textContent = '+ Thêm Máy Tính';
-    ['cm_purchase_date','cm_warranty_expiry_date','cm_id','cm_code','cm_type','cm_name','cm_location','cm_brand','cm_model','cm_cpu','cm_ram','cm_ssd','cm_hdd','cm_bitlocker','cm_notes'].forEach(id=>{
+    ['cm_mac_lan','cm_mac_wifi','cm_purchase_date','cm_warranty_expiry_date','cm_id','cm_code','cm_type','cm_name','cm_location','cm_brand','cm_model','cm_cpu','cm_ram','cm_ssd','cm_hdd','cm_bitlocker','cm_notes'].forEach(id=>{
         const el=document.getElementById(id); if(el) el.value='';
     });
     document.getElementById('cm_status').value='in_use';
+    setComputerDeviceType();
     updateComputerWarrantyHint();
     document.getElementById('computerModal').classList.add('show');
     setTimeout(()=>{ const n=document.getElementById('cm_name'); if(n)n.focus(); },100);
@@ -3939,7 +3965,7 @@ function openEditComputerModal(id) {
     document.getElementById('cm_warranty_expiry_date').value = DateUI.format(c.warranty_expiry_date);
     updateComputerWarrantyHint();
     document.getElementById('cm_code').value      = c.asset_code||'';
-    document.getElementById('cm_type').value      = c.device_type||'';
+    setComputerDeviceType(c.device_type);
     document.getElementById('cm_name').value      = c.computer_name||'';
     document.getElementById('cm_location').value  = c.location||'';
     document.getElementById('cm_brand').value     = c.brand||'';
@@ -3948,6 +3974,8 @@ function openEditComputerModal(id) {
     document.getElementById('cm_ram').value       = c.ram||'';
     document.getElementById('cm_ssd').value       = c.ssd||'';
     document.getElementById('cm_hdd').value       = c.hdd||'';
+    document.getElementById('cm_mac_lan').value   = c.mac_lan||'';
+    document.getElementById('cm_mac_wifi').value  = c.mac_wifi||'';
     document.getElementById('cm_bitlocker').value = c.bitlocker||'';
     document.getElementById('cm_status').value    = c.status||'in_use';
     document.getElementById('cm_notes').value     = c.notes||'';
@@ -3976,6 +4004,8 @@ function saveComputer() {
         ram:         document.getElementById('cm_ram').value,
         ssd:         document.getElementById('cm_ssd').value,
         hdd:         document.getElementById('cm_hdd').value,
+        mac_lan:     document.getElementById('cm_mac_lan').value.trim(),
+        mac_wifi:    document.getElementById('cm_mac_wifi').value.trim(),
         bitlocker:   document.getElementById('cm_bitlocker').value,
         status:      document.getElementById('cm_status').value,
         notes:       document.getElementById('cm_notes').value,

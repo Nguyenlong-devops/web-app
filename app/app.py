@@ -15,6 +15,7 @@ import socket
 from inventory import SCHEMA as INVENTORY_SCHEMA, register_inventory, parse_asset_date, validate_dates
 from asset_qr import register_asset_qr
 from date_formats import display_date, display_time
+from mac_addresses import normalize_mac
 
 app = Flask(__name__)
 app.jinja_env.filters['date_display'] = display_date
@@ -211,6 +212,8 @@ def init_db():
         """ALTER TABLE computers ADD COLUMN IF NOT EXISTS brand VARCHAR(128)""",
         """ALTER TABLE computers ADD COLUMN IF NOT EXISTS model VARCHAR(128)""",
         """ALTER TABLE computers ADD COLUMN IF NOT EXISTS bitlocker VARCHAR(32)""",
+        """ALTER TABLE computers ADD COLUMN IF NOT EXISTS mac_lan VARCHAR(17) NOT NULL DEFAULT ''""",
+        """ALTER TABLE computers ADD COLUMN IF NOT EXISTS mac_wifi VARCHAR(17) NOT NULL DEFAULT ''""",
 
         # 9b-2. Migration: Recovery Key BitLocker riêng cho từng ổ đĩa (C/D/E) — key thật (dài,
         #    dạng XXXXXX-XXXXXX-...) và Identifier (8 ký tự đầu của Key ID, dùng để tra đúng key
@@ -2752,7 +2755,7 @@ def api_get_computers():
                    c.cpu, c.ram, c.ssd, c.hdd, c.bitlocker, c.status, c.notes, c.updated_at,
                    COALESCE(string_agg(uc.sam_account_name, ', ' ORDER BY uc.sam_account_name), '') AS assigned_users,
                    c.bitlocker_c, c.bitlocker_d, c.bitlocker_e,
-                   c.bitlocker_c_id, c.bitlocker_d_id, c.bitlocker_e_id, c.purchase_date, c.warranty_expiry_date
+                   c.bitlocker_c_id, c.bitlocker_d_id, c.bitlocker_e_id, c.purchase_date, c.warranty_expiry_date, c.mac_lan, c.mac_wifi
             FROM computers c
             LEFT JOIN user_computers uc ON uc.computer_id = c.id
             GROUP BY c.id
@@ -2761,7 +2764,7 @@ def api_get_computers():
         rows = cur.fetchall()
         cols = ['id','asset_code','device_type','computer_name','location','brand','model',
                 'cpu','ram','ssd','hdd','bitlocker','status','notes','updated_at','assigned_user',
-                'bitlocker_c','bitlocker_d','bitlocker_e','bitlocker_c_id','bitlocker_d_id','bitlocker_e_id','purchase_date','warranty_expiry_date']
+                'bitlocker_c','bitlocker_d','bitlocker_e','bitlocker_c_id','bitlocker_d_id','bitlocker_e_id','purchase_date','warranty_expiry_date','mac_lan','mac_wifi']
         result = []
         for r in rows:
             d = dict(zip(cols, r))
@@ -2778,6 +2781,8 @@ def api_get_computers():
 def api_create_computer():
     data = request.get_json()
     try:
+        mac_lan = normalize_mac(data.get('mac_lan'))
+        mac_wifi = normalize_mac(data.get('mac_wifi'))
         purchase = parse_asset_date(data.get('purchase_date'))
         expiry = parse_asset_date(data.get('warranty_expiry_date'))
         validate_dates(purchase, expiry)
@@ -2794,12 +2799,12 @@ def api_create_computer():
 
         cur.execute("""
             INSERT INTO computers
-              (asset_code,device_type,computer_name,location,brand,model,cpu,ram,ssd,hdd,bitlocker,status,notes,purchase_date,warranty_expiry_date,updated_at)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,NOW()) RETURNING id
+              (asset_code,device_type,computer_name,location,brand,model,cpu,ram,ssd,hdd,bitlocker,status,notes,purchase_date,warranty_expiry_date,mac_lan,mac_wifi,updated_at)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,NOW()) RETURNING id
         """, (asset_code, data.get('device_type',''), data.get('computer_name',''),
               data.get('location',''), data.get('brand',''), data.get('model',''),
               data.get('cpu',''), data.get('ram',''), data.get('ssd',''), data.get('hdd',''),
-              data.get('bitlocker',''), data.get('status','in_use'), data.get('notes',''), purchase, expiry))
+              data.get('bitlocker',''), data.get('status','in_use'), data.get('notes',''), purchase, expiry, mac_lan, mac_wifi))
         new_id = cur.fetchone()[0]
 
         # Nếu có gán user ngay lúc tạo, ghi vào user_computers (nguồn chân lý duy nhất)
@@ -2826,6 +2831,7 @@ def api_create_computer():
 def api_update_computer(cid):
     data = request.get_json()
     try:
+        macs = {key: normalize_mac(data[key]) for key in ('mac_lan', 'mac_wifi') if key in data}
         purchase = parse_asset_date(data.get('purchase_date'))
         expiry = parse_asset_date(data.get('warranty_expiry_date'))
         validate_dates(purchase, expiry)
@@ -2849,6 +2855,7 @@ def api_update_computer(cid):
         validate_dates(purchase, expiry)
         # Lấy dữ liệu cũ để so sánh, phục vụ ghi log chi tiết những gì đã thay đổi
         field_labels = {
+            'mac_lan':'MAC LAN','mac_wifi':'MAC Wi-Fi',
             'purchase_date':'Ngày mua','warranty_expiry_date':'Ngày hết hạn bảo hành',
             'asset_code':'Mã TS','device_type':'Thiết bị','computer_name':'Tên','location':'Vị trí',
             'brand':'Hãng','model':'Model','cpu':'CPU','ram':'RAM','ssd':'SSD','hdd':'HDD',
@@ -2859,6 +2866,7 @@ def api_update_computer(cid):
         old_values = dict(zip(field_labels.keys(), old_row)) if old_row else {}
 
         new_values = {
+            **{key: macs.get(key, old_values.get(key) or '') for key in ('mac_lan', 'mac_wifi')},
             'asset_code': asset_code, 'device_type': data.get('device_type',''), 'computer_name': data.get('computer_name',''),
             'location': data.get('location',''), 'brand': data.get('brand',''), 'model': data.get('model',''),
             'cpu': data.get('cpu',''), 'ram': data.get('ram',''), 'ssd': data.get('ssd',''), 'hdd': data.get('hdd',''),
@@ -2890,6 +2898,8 @@ def api_update_computer(cid):
 
         cur.execute('UPDATE computers SET purchase_date=%s,warranty_expiry_date=%s WHERE id=%s',
                     (purchase, expiry, cid))
+        cur.execute('UPDATE computers SET mac_lan=%s,mac_wifi=%s WHERE id=%s',
+                    (new_values['mac_lan'], new_values['mac_wifi'], cid))
         new_values['purchase_date'] = purchase
         new_values['warranty_expiry_date'] = expiry
         conn.commit()
@@ -3061,7 +3071,7 @@ def export_computers_csv():
         SELECT c.asset_code,c.device_type,c.computer_name,c.location,c.brand,c.model,c.cpu,c.ram,c.ssd,c.hdd,c.bitlocker,c.status,
                COALESCE(string_agg(uc.sam_account_name, ', ' ORDER BY uc.sam_account_name), '') AS assigned_user,
                c.notes,
-               c.bitlocker_c_id, c.bitlocker_c, c.bitlocker_d_id, c.bitlocker_d, c.bitlocker_e_id, c.bitlocker_e, c.purchase_date, c.warranty_expiry_date
+               c.bitlocker_c_id, c.bitlocker_c, c.bitlocker_d_id, c.bitlocker_d, c.bitlocker_e_id, c.bitlocker_e, c.mac_lan, c.mac_wifi, c.purchase_date, c.warranty_expiry_date
         FROM computers c
         LEFT JOIN user_computers uc ON uc.computer_id = c.id
         GROUP BY c.id ORDER BY c.id
@@ -3069,7 +3079,7 @@ def export_computers_csv():
     rows = cur.fetchall(); cur.close(); conn.close()
     si = io.StringIO(); cw = csv.writer(si)
     cw.writerow(['Mã Tài Sản','Thiết Bị','Tên','Vị Trí','Hãng','Model','CPU','RAM','SSD','HDD','Bitlocker','Trạng Thái','User','Ghi Chú',
-                 'Identifier Disk C','Recovery Key Disk C','Identifier Disk D','Recovery Key Disk D','Identifier Disk E','Recovery Key Disk E','Ngày Mua','Ngày Hết Hạn Bảo Hành'])
+                 'Identifier Disk C','Recovery Key Disk C','Identifier Disk D','Recovery Key Disk D','Identifier Disk E','Recovery Key Disk E','MAC LAN','MAC Wi-Fi','Ngày Mua','Ngày Hết Hạn Bảo Hành'])
     smap = {'in_use':'Đang sử dụng','storage':'Lưu kho'}
     for r in rows:
         row = list(r); row[11] = smap.get(row[11], row[11])
@@ -3162,6 +3172,10 @@ def api_import_computers():
                 if asset_code:
                     existing_id_by_code[asset_code] = new_id  # để các dòng SAU trong cùng file (nếu trùng mã) sẽ UPDATE thay vì insert trùng
 
+            for header, column in (('MAC LAN', 'mac_lan'), ('MAC Wi-Fi', 'mac_wifi')):
+                if header in row:
+                    cur.execute(f'UPDATE computers SET {column}=%s WHERE id=%s',
+                                (normalize_mac(row[header]), new_id))
             date_columns = {'Ngày Mua': 'purchase_date', 'Ngày Hết Hạn Bảo Hành': 'warranty_expiry_date'}
             if any(k in row for k in date_columns):
                 cur.execute('SELECT purchase_date,warranty_expiry_date FROM computers WHERE id=%s', (new_id,))

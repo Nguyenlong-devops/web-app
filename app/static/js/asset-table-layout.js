@@ -14,7 +14,7 @@
         const table = document.getElementById('assetTable');
         if (table) {
             // Keep status, username and actions readable; share the remaining width by weight.
-            const width = Math.max(1280, viewport.clientWidth);
+            const width = Math.max(1600, viewport.clientWidth);
             if (table.style.width !== width + 'px') table.style.width = width + 'px';
             const columns = Array.from(table.querySelectorAll('col[data-weight]'));
             const fixedColumns = Array.from(table.querySelectorAll('col[data-fixed-width]'));

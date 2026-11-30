@@ -2,6 +2,16 @@
 
 ## Tem QR thiết bị trong mạng nội bộ
 
+Quản Lý Computer có hai trường **MAC LAN** và **MAC Wi-Fi** trong form thêm/sửa,
+bảng quản trị và CSV nhập/xuất. Để trống nếu chưa biết. Hỗ trợ dạng `AA:BB:CC:DD:EE:FF`,
+`AA-BB-CC-DD-EE-FF`, `AABB.CCDD.EEFF` hoặc 12 ký tự hex; lưu chuẩn chữ hoa với dấu `:`.
+CSV cũ không có hai cột này sẽ giữ nguyên MAC đã lưu. Thay đổi MAC được ghi Audit Log.
+Trang thông tin QR và form kiểm kê giữ nguyên, không hiển thị MAC.
+Khi ứng dụng khởi động, migration tự thêm hai cột vào bảng `computers` hiện có.
+Danh sách loại thiết bị: **Server, Laptop, PC, Printer, Smartphone, Firewall**.
+Khi sửa dữ liệu cũ, `Desktop` được chọn thành `PC`, `Máy in` thành `Printer`,
+`Smart phone` thành `Smartphone`; chỉ lưu lại tên chuẩn khi bấm Lưu.
+
 **In hàng loạt:** bấm vào dòng thiết bị để chọn/bỏ chọn, hoặc tick checkbox.
 Các nút thao tác trong dòng không làm thay đổi lựa chọn. Checkbox đầu bảng để
 chọn tất cả dòng đang hiển thị, sau đó bấm **In QR đã chọn**. Trang xem trước chia A4
