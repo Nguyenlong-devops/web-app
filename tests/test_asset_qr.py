@@ -43,7 +43,7 @@ class Cursor:
             return self.open_rounds
         if 'id=ANY' in self.sql:
             return [{'id':cid, 'computer_name':f'PC-{cid}', 'asset_code':f'TS-{cid:03}'}
-                    for cid in self.cid if cid <= 25]
+                    for cid in self.cid if cid <= 50]
         return [{'sam_account_name':'alice'}]
 
 
@@ -217,13 +217,18 @@ class QRTests(unittest.TestCase):
         self.assertEqual(html.count('class="qr-label"'),2)
         self.assertNotIn('TS-007',html)
         self.assertIn('QR 30 mm',html)
+        self.assertIn('5 cột × 7 hàng',html)
         self.assertLess(html.index('title="PC-8"'),html.index('title="PC-7"'))
         self.assertIn('data:image/svg+xml;base64,',html)
         self.assertIn('window.print()',html)
-        response = self.client.get('/assets/qr/print',query_string={'ids':','.join(map(str,range(1,22)))})
+        response = self.client.get('/assets/qr/print',query_string={'ids':','.join(map(str,range(1,36)))})
+        html = response.get_data(as_text=True)
+        self.assertEqual(html.count('class="sheet"'),1)
+        self.assertEqual(html.count('class="qr-label"'),35)
+        response = self.client.get('/assets/qr/print',query_string={'ids':','.join(map(str,range(1,37)))})
         html = response.get_data(as_text=True)
         self.assertEqual(html.count('class="sheet"'),2)
-        self.assertEqual(html.count('class="qr-label"'),21)
+        self.assertEqual(html.count('class="qr-label"'),36)
 
     def test_scan_shows_inventory_only_for_open_matching_rounds(self):
         self.as_user('admin',True)

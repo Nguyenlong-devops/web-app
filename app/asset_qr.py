@@ -69,7 +69,7 @@ def register_asset_qr(app, get_db_connection, admin_required):
         for cid in ids:
             link = asset_link(cid)
             labels.append({**found[cid], 'qr_src': 'data:image/svg+xml;base64,' + base64.b64encode(qr_bytes(link)).decode('ascii')})
-        return render_template('asset_qr_bulk.html', sheets=[labels[i:i+20] for i in range(0,len(labels),20)],
+        return render_template('asset_qr_bulk.html', sheets=[labels[i:i+35] for i in range(0,len(labels),35)],
                                count=len(labels), base_link=asset_link(ids[0]))
 
     def get_computer(cid):

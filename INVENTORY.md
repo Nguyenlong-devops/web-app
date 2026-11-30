@@ -5,7 +5,8 @@
 **In hàng loạt:** bấm vào dòng thiết bị để chọn/bỏ chọn, hoặc tick checkbox.
 Các nút thao tác trong dòng không làm thay đổi lựa chọn. Checkbox đầu bảng để
 chọn tất cả dòng đang hiển thị, sau đó bấm **In QR đã chọn**. Trang xem trước chia A4
-thành 4 cột × 5 hàng, mỗi QR 30 mm; có thể in giấy hoặc chọn Save as PDF.
+thành 5 cột × 7 hàng (35 tem/trang), mỗi QR giữ kích thước 30 mm. Tem cao 38 mm,
+khoảng cách 1,5 mm để giảm giấy trắng; có thể in giấy hoặc chọn Save as PDF.
 Tối đa 500 thiết bị/lần. Dùng tỷ lệ 100%, lề 10 mm, tắt header/footer của trình
 duyệt. Mỗi tem chỉ có tên máy và QR; danh sách thiếu máy đã xóa sẽ yêu cầu tải
 lại thay vì tự bỏ qua. Tem QR dạng này dành cho giấy A4 thường, chưa căn theo
