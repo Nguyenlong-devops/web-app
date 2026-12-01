@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brother DK-22211 — {{ count }} tem</title>
+<link rel="stylesheet" href="{{ url_for('static',filename='css/asset-qr-roll.css') }}"></head>
+<body>
+<header class="print-tools">
+  <a href="/">← Portal</a>
+  <h1>Brother QL-820NWB · DK-22211</h1>
+  <p>{{ count }} tem · Cuộn film 29 mm · Mỗi tem 29 × 30 mm · QR 25 × 25 mm.</p>
+  <p>Kiểm tra địa chỉ QR trước khi in: <strong>{{ base_link }}</strong></p>
+  <p id="local-warning" class="warning" hidden>QR đang dùng localhost. Mở portal bằng IP/tên miền nội bộ mà điện thoại truy cập được trước khi in.</p>
+  <div class="actions">
+    <a class="button" href="{{ url_for('asset_qr.brother_csv',ids=selection_ids) }}">Tải CSV cho P-touch Editor</a>
+    <button type="button" onclick="window.print()">In cuộn / Lưu PDF</button>
+    <a href="{{ url_for('asset_qr.bulk_labels',ids=selection_ids) }}">Chuyển sang A4</a>
+  </div>
+  <details open><summary>Cách in hàng loạt bằng P-touch Editor</summary>
+    <ol>
+      <li>Tải CSV phía trên, mở P-touch Editor và chọn máy Brother QL-820NWB.</li>
+      <li>Chọn cuộn liên tục 29 mm (DK-22211), chiều dài tem 30 mm. Tên máy cỡ 8 pt phía trên, QR 25 × 25 mm bên dưới.</li>
+      <li>Vào File → Database → Connect, chọn CSV (UTF-8, dòng đầu là tên cột). Gán <strong>DeviceName</strong> cho ô chữ và <strong>QRCodeURL</strong> cho mã vạch loại QR Code.</li>
+      <li>Chọn các bản ghi cần in, mỗi bản ghi một tem; bật <strong>Auto Cut / Cut Every 1 label</strong> để cắt sau từng tem.</li>
+    </ol>
+    <p>Nếu in từ trình duyệt hoặc PDF: đặt giấy 29 × 30 mm, tỷ lệ 100%, lề 0, tắt đầu/chân trang và bật cắt mỗi trang trong driver. Trang web không tự điều khiển dao cắt.</p>
+  </details>
+</header>
+<main class="roll-labels">{% for label in labels %}<article class="roll-label"><h2 title="{{ label.computer_name }}">{{ label.computer_name }}</h2><img src="{{ label.qr_src }}" alt="QR {{ label.computer_name }}" width="95" height="95"></article>{% endfor %}</main>
+<script>if(['localhost','127.0.0.1','[::1]'].includes(new URL({{ base_link|tojson }}).hostname))document.getElementById('local-warning').hidden=false;</script>
+</body></html>

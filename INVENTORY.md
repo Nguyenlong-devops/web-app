@@ -66,6 +66,47 @@ quản trị AD hiện có; chưa có màn hình phân quyền nhân viên kiể
 
 ## Chạy và sử dụng
 
+### Brother QL-820NWB / cuộn DK-22211 (29 mm)
+
+Chọn thiết bị trong Quản Lý Computer rồi bấm **Xuất CSV P-touch** hoặc
+**In cuộn Brother 29 mm**. Cả hai chế độ dùng đúng các dòng đã chọn, giữ thứ tự,
+loại ID trùng, tối đa 500 máy/lần. Trang in A4 cũng có liên kết chuyển sang cuộn/CSV.
+Nút **In Brother 29 mm** trong pop-up QR dùng cho một thiết bị.
+
+File `brother-dk22211-assets.csv` dùng UTF-8 có BOM, gồm hai cột:
+
+| Cột | Gán trong P-touch Editor |
+| --- | --- |
+| `DeviceName` | Ô chữ tên máy (mã thiết bị), phía trên QR |
+| `QRCodeURL` | Đối tượng Barcode, chọn loại **QR Code** |
+
+CSV chứa URL `/assets/ID` đầy đủ, không chứa ảnh QR; P-touch Editor tự tạo QR từ
+`QRCodeURL`. MAC, recovery key và mã tài sản riêng không có trong file này.
+Trước khi xuất, mở portal bằng IP nội bộ mà điện thoại truy cập được hoặc cấu hình
+`ASSET_PUBLIC_BASE_URL`. QR vẫn mở trang thông tin khách của đúng thiết bị.
+
+Trong P-touch Editor trên Windows:
+
+1. Chọn **Brother QL-820NWB**, cuộn liên tục **DK-22211 rộng 29 mm**, chiều dài **30 mm**.
+2. Vào **File → Database → Connect**, chọn CSV, dùng UTF-8 và dòng đầu làm tên cột.
+3. Gán `DeviceName` vào text box rộng 25 mm, cỡ 8 pt. Thêm QR Code bên dưới,
+   gán `QRCodeURL`, đặt QR **25 × 25 mm**, căn giữa. Giữ vùng trắng an toàn của QR.
+4. In các bản ghi đã chọn, 1 bản/thiết bị. Bật **Auto Cut / Cut Every 1 label**
+   trong hộp thoại in/driver để máy cắt từng tem.
+
+Chế độ **In cuộn Brother 29 mm** trên web có một tem mỗi trang **29 × 30 mm**,
+tên máy phía trên và QR **25 × 25 mm**; có thể in hoặc lưu PDF bằng trình duyệt.
+Đặt khổ giấy/driver 29 × 30 mm, tỷ lệ 100%, lề 0, tắt đầu/chân trang; bật cắt mỗi
+trang trong driver. Web/CSV không tự gửi lệnh dao cắt. Nếu driver thay đổi khổ giấy,
+dùng CSV + P-touch Editor để kiểm soát cuộn và cắt tem.
+
+Đã kiểm thử định dạng file, phân quyền và kích thước trang; cần in thử trên máy
+QL-820NWB thực tế để xác nhận vùng in và cắt phù hợp driver đang cài.
+
+Tài liệu Brother: [DK-22211](https://store.brother.co.uk/supplies/label-printers/labels/dk/dk22211),
+[kết nối CSV](https://support.brother.com/g/b/faqend.aspx?c=in&faqid=faqp00001508_004&lang=en&pfs=1&prod=lpql820nwbeas),
+[in và Auto Cut](https://download.brother.com/welcome/docp100287/ql-810w_ql-820nwb_uke_ug_05.pdf).
+
 1. Cập nhật source và chạy `docker compose up -d --build` trên Ubuntu.
    Khi khởi động, ứng dụng tự thêm hai cột ngày và các bảng kiểm kê.
 2. Nếu chưa có dữ liệu, nhập `computers.csv` từ **Quản Lý Computer**.

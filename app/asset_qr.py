@@ -2,6 +2,7 @@
 import io
 import base64
 import os
+import csv
 from urllib.parse import urlsplit
 from datetime import datetime, timedelta
 
@@ -47,9 +48,7 @@ def register_asset_qr(app, get_db_connection, admin_required):
         qrcode.make(link, image_factory=SvgPathImage, box_size=10, border=4).save(output)
         return output.getvalue()
 
-    @bp.route('/assets/qr/print')
-    @admin_required
-    def bulk_labels():
+    def selected_computers():
         raw = request.args.get('ids', '').split(',')
         if not raw or len(raw) > 500 or any(not x.isascii() or not x.isdigit() or len(x) > 10 for x in raw):
             abort(400, 'Chọn từ 1 đến 500 thiết bị để in QR.')
@@ -65,12 +64,39 @@ def register_asset_qr(app, get_db_connection, admin_required):
             conn.close()
         if len(found) != len(ids):
             abort(400, 'Một số thiết bị đã bị xóa. Hãy tải lại danh sách trước khi in.')
+        return [found[cid] for cid in ids]
+
+    @bp.route('/assets/qr/brother.csv')
+    @admin_required
+    def brother_csv():
+        computers = selected_computers()
+        output = io.StringIO(newline='')
+        writer = csv.writer(output)
+        writer.writerow(['DeviceName', 'QRCodeURL'])
+        for computer in computers:
+            writer.writerow([computer['computer_name'], asset_link(computer['id'])])
+        response = send_file(io.BytesIO(output.getvalue().encode('utf-8-sig')),
+            mimetype='text/csv; charset=utf-8', as_attachment=True,
+            download_name='brother-dk22211-assets.csv', max_age=0)
+        response.headers['Cache-Control'] = 'no-store'
+        return response
+
+    @bp.route('/assets/qr/print')
+    @admin_required
+    def bulk_labels():
+        layout = request.args.get('layout', 'a4')
+        if layout not in ('a4', 'dk22211'):
+            abort(400, 'Khổ tem không hợp lệ.')
+        computers = selected_computers()
         labels = []
-        for cid in ids:
+        for computer in computers:
+            cid = computer['id']
             link = asset_link(cid)
-            labels.append({**found[cid], 'qr_src': 'data:image/svg+xml;base64,' + base64.b64encode(qr_bytes(link)).decode('ascii')})
-        return render_template('asset_qr_bulk.html', sheets=[labels[i:i+99] for i in range(0,len(labels),99)],
-                               count=len(labels), base_link=asset_link(ids[0]))
+            labels.append({**computer, 'qr_src': 'data:image/svg+xml;base64,' + base64.b64encode(qr_bytes(link)).decode('ascii')})
+        return render_template('asset_qr_roll.html' if layout == 'dk22211' else 'asset_qr_bulk.html',
+            labels=labels, sheets=[labels[i:i+99] for i in range(0,len(labels),99)],
+            count=len(labels), base_link=asset_link(labels[0]['id']),
+            selection_ids=','.join(str(c['id']) for c in computers))
 
     def get_computer(cid):
         conn = get_db_connection()

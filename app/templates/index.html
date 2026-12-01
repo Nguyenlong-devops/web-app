@@ -1420,6 +1420,8 @@
             <div id="assetBulkBar" class="content-card" style="padding:10px 16px;margin-bottom:8px;display:none;align-items:center;gap:12px;flex-wrap:wrap;background:var(--info-bg,#e7f1ff);">
                 <span id="assetBulkCount" style="font-size:13px;font-weight:600;"></span>
                 <button class="btn btn-primary btn-sm" onclick="printSelectedAssetQRs()">▦ In QR đã chọn</button>
+                <button class="btn btn-ghost btn-sm" onclick="printSelectedAssetQRs('dk22211')">In cuộn Brother 29 mm</button>
+                <button class="btn btn-ghost btn-sm" onclick="printSelectedAssetQRs('brother-csv')">Xuất CSV P-touch</button>
                 <button class="btn btn-danger btn-sm" onclick="bulkDeleteSelectedAssets()">🗑 Xoá đã chọn</button>
                 <button class="btn btn-ghost btn-sm" onclick="toggleSelectAllAssets({checked:false})">Bỏ chọn</button>
             </div>
@@ -3828,13 +3830,21 @@ function updateBulkDeleteBar() {
     }
 }
 
-function printSelectedAssetQRs() {
+function printSelectedAssetQRs(mode = 'a4') {
     const ids = Array.from(document.querySelectorAll('#assetTableBody .asset-row-checkbox:checked')).map(cb => Number(cb.value));
     if (!ids.length) { showToast('Chọn thiết bị cần in QR trước.', 'warning'); return; }
     if (ids.length > 500) { showToast('Mỗi lần in tối đa 500 thiết bị. Vui lòng chia thành nhiều lần.', 'warning'); return; }
     const link = document.createElement('a');
-    link.href = '/assets/qr/print?' + new URLSearchParams({ids: ids.join(',')});
-    link.target = '_blank'; link.rel = 'noopener'; link.click();
+    const params = {ids: ids.join(',')};
+    if (mode === 'brother-csv') {
+        link.href = '/assets/qr/brother.csv?' + new URLSearchParams(params);
+        link.download = 'brother-dk22211-assets.csv';
+    } else {
+        params.layout = mode === 'dk22211' ? 'dk22211' : 'a4';
+        link.href = '/assets/qr/print?' + new URLSearchParams(params);
+        link.target = '_blank'; link.rel = 'noopener';
+    }
+    link.click();
 }
 
 function bulkDeleteSelectedAssets() {

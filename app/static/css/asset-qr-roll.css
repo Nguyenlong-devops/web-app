@@ -1,0 +1,24 @@
+*{box-sizing:border-box}
+body{margin:0;background:#edf1f7;color:#172b4d;font:14px "Segoe UI",system-ui,sans-serif}
+a{color:#225cbd;text-decoration:none}
+.print-tools{max-width:820px;margin:24px auto;padding:22px;background:#fff;border:1px solid #d3dce8;border-radius:12px}
+.print-tools h1{font-size:22px;margin:14px 0}
+.print-tools p,.print-tools li{line-height:1.6;overflow-wrap:anywhere}
+.print-tools li+li{margin-top:8px}
+.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0}
+button,.button{display:inline-block;font:inherit;font-weight:600;border:0;border-radius:8px;padding:12px 16px;background:#225cbd;color:white;cursor:pointer}
+summary{font-weight:600;cursor:pointer}
+.warning{color:#a33012;background:#fff0e9;padding:12px}
+.roll-labels{display:flex;flex-direction:column;align-items:center;gap:10px;margin:20px auto}
+.roll-label{width:29mm;height:30mm;padding:1.5mm 1.5mm .5mm;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#fff;color:#000;outline:1px dashed #abb7c7;break-inside:avoid}
+.roll-label h2{width:25mm;height:3mm;line-height:3mm;flex:none;margin:0;font-size:8pt;font-weight:700;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;text-align:center}
+.roll-label img{width:25mm;height:25mm;flex:none;display:block}
+@media screen and (max-width:760px){.print-tools{margin:12px;padding:16px}}
+@page{size:29mm 30mm;margin:0}
+@media print{
+    html,body{margin:0;padding:0;background:#fff}
+    .print-tools{display:none}
+    .roll-labels{display:block;margin:0;padding:0}
+    .roll-label{margin:0;outline:none;break-after:page;page-break-after:always}
+    .roll-label:last-child{break-after:auto;page-break-after:auto}
+}

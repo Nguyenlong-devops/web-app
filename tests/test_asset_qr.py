@@ -1,5 +1,7 @@
 """QR rendering and access rules; no production database required."""
 import os
+import csv
+import io
 import ast
 import re
 import secrets
@@ -230,6 +232,51 @@ class QRTests(unittest.TestCase):
         html = response.get_data(as_text=True)
         self.assertEqual(html.count('class="sheet"'),2)
         self.assertEqual(html.count('class="qr-label"'),100)
+
+    def test_brother_csv_permissions_validation_order_and_urls(self):
+        endpoint = '/assets/qr/brother.csv'
+        self.assertEqual(self.client.get(endpoint+'?ids=7').status_code,403)
+        self.as_user('admin',True)
+        for ids in ('','0','-1','abc','7,,8','2147483648',','.join(['7']*501),'7,999'):
+            with self.subTest(ids=ids[:20]):
+                self.assertEqual(self.client.get(endpoint,query_string={'ids':ids}).status_code,400)
+        with patch.dict(os.environ,{'ASSET_PUBLIC_BASE_URL':'http://192.168.99.82'}):
+            response = self.client.get(endpoint+'?ids=8,7,8')
+        self.assertEqual(response.status_code,200)
+        self.assertIn('attachment',response.headers['Content-Disposition'])
+        self.assertIn('brother-dk22211-assets.csv',response.headers['Content-Disposition'])
+        self.assertEqual(response.headers['Cache-Control'],'no-store')
+        self.assertTrue(response.data.startswith(b'\xef\xbb\xbf'))
+        records = list(csv.DictReader(io.StringIO(response.data.decode('utf-8-sig'))))
+        self.assertEqual(records,[{'DeviceName':'PC-8','QRCodeURL':'http://192.168.99.82/assets/8'},
+                                  {'DeviceName':'PC-7','QRCodeURL':'http://192.168.99.82/assets/7'}])
+        name = 'Máy "IT", tầng 2\nThiết bị'
+        with patch.object(Cursor,'fetchall',return_value=[dict(id=7,computer_name=name,asset_code='TS-007')]):
+            response = self.client.get(endpoint+'?ids=7')
+        records = list(csv.DictReader(io.StringIO(response.data.decode('utf-8-sig'))))
+        self.assertEqual(records[0]['DeviceName'],name)
+        self.assertEqual(set(records[0]),{'DeviceName','QRCodeURL'})
+
+    def test_brother_roll_layout_keeps_selection_and_single_label_pages(self):
+        endpoint = '/assets/qr/print?layout=dk22211&ids=8,7,8'
+        self.assertEqual(self.client.get(endpoint).status_code,403)
+        self.as_user('admin',True)
+        response = self.client.get(endpoint)
+        self.assertEqual(response.status_code,200)
+        html = response.get_data(as_text=True)
+        self.assertIn('asset-qr-roll.css',html)
+        self.assertIn('29 × 30 mm',html)
+        self.assertIn('QR 25 × 25 mm',html)
+        self.assertEqual(html.count('class="roll-label"'),2)
+        self.assertLess(html.index('title="PC-8"'),html.index('title="PC-7"'))
+        self.assertIn('DeviceName',html)
+        self.assertIn('QRCodeURL',html)
+        self.assertIn('Auto Cut / Cut Every 1 label',html)
+        self.assertIn('/assets/qr/brother.csv?ids=8,7',html)
+        self.assertNotIn('TS-007',html)
+        self.assertNotIn('class="sheet"',html)
+        self.assertEqual(self.client.get('/assets/qr/print?layout=invalid&ids=7').status_code,400)
+        self.assertEqual(self.client.get('/assets/qr/print?layout=dk22211&ids=999').status_code,400)
 
     def test_scan_shows_inventory_only_for_open_matching_rounds(self):
         self.as_user('admin',True)
