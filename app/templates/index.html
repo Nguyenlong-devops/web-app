@@ -5,6 +5,7 @@
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="csrf-token" content="{{ session.get('csrf_token','') }}">
+{% include 'partials/session_activity.html' %}
 <title>{{ (domain_info.domain_suffix.lstrip('@').upper() if domain_info else "PV") }} — Infrastructure Portal</title>
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
@@ -1429,11 +1430,11 @@
                 <div class="table-container" id="assetTableViewport" tabindex="0" role="region" aria-label="Danh sách tài sản, có thể cuộn">
                     <table class="modern-table" id="assetTable">
                         <colgroup>
-                            <col data-weight="2"><col data-weight="5.5">
-                            <col data-weight="4"><col data-weight="9">
+                            <col data-weight="2"><col data-fixed-width="112">
+                            <col data-fixed-width="112"><col data-weight="9">
                             <col data-weight="4"><col data-weight="4">
                             <col data-weight="7.5"><col data-weight="7.5">
-                            <col data-weight="3.5"><col data-weight="3.5">
+                            <col data-fixed-width="80"><col data-fixed-width="88">
                             <col data-weight="3.5"><col data-weight="5.5">
                             <col data-fixed-width="112"><col data-fixed-width="140">
                             <col data-weight="6.5"><col data-weight="9">
@@ -2391,46 +2392,18 @@ html[data-theme="dark"] #cmp-page-subtitle { color:#c8c8c8 !important; }
 })();
 
 // ─────────────────────── PHIÊN ĐĂNG NHẬP HẾT HẠN (chủ động phát hiện phía client) ───────────────────────
-// Server tự đăng xuất sau 15 phút không có request nào (PERMANENT_SESSION_LIFETIME) — nhưng nếu
-// người dùng chỉ ngồi im không bấm gì cả, sẽ KHÔNG có request nào gửi lên để "phát hiện" điều đó
-// qua fetch() ở trên. Bộ đếm này chủ động theo dõi tương tác của người dùng (chuột/bàn phím/cuộn)
-// và tự bật popup NGAY khi đủ 15 phút im lặng, khớp với thời hạn phía server, thay vì phải đợi họ
-// bấm nhầm vào đâu đó rồi mới biết.
-const _IDLE_TIMEOUT_MS = 15 * 60 * 1000; // phải khớp với PERMANENT_SESSION_LIFETIME ở app.py
-let _lastActivityTs = Date.now();
+// Shared session-activity.js tracks real interaction and refreshes the server session.
 let _sessionExpiredShown = false;
-let _idleCheckTimer = null;
-
-function _resetIdleTimer() { _lastActivityTs = Date.now(); }
-
-function _checkIdleTimeout() {
-    if (_sessionExpiredShown) return;
-    if (Date.now() - _lastActivityTs >= _IDLE_TIMEOUT_MS) showSessionExpiredModal();
-}
-
-['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'].forEach(evt => {
-    document.addEventListener(evt, _resetIdleTimer, { passive: true });
-});
-// Tab bị ẩn/throttle timer trong lúc không active (trình duyệt hạn chế setInterval ở tab nền) —
-// kiểm tra lại ngay khi tab được xem lại, để không bị trễ phát hiện quá lâu so với thực tế.
-document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') _checkIdleTimeout();
-});
-_idleCheckTimer = setInterval(_checkIdleTimeout, 10000);
-
 function showSessionExpiredModal() {
     if (_sessionExpiredShown) return;
     _sessionExpiredShown = true;
-    if (_idleCheckTimer) clearInterval(_idleCheckTimer);
+    window.SessionActivity?.expire();
     const modal = document.getElementById('sessionExpiredModal');
     if (modal) modal.classList.add('show');
 }
+function goToLoginAfterExpired() { window.location.href = '/login'; }
 
-function goToLoginAfterExpired() {
-    window.location.href = '/login';
-}
-
-// ─────────────────────── THEME ───────────────────────
+// Theme
 function toggleTheme() {
     const html = document.documentElement;
     const dark = html.getAttribute('data-theme') === 'dark';
@@ -3750,15 +3723,15 @@ function renderAssetTable(list) {
     tbody.innerHTML = list.map(c=>`
         <tr class="asset-selectable-row" tabindex="0" aria-selected="false" onclick="toggleAssetRowSelection(event,this)" onkeydown="toggleAssetRowSelection(event,this)" data-status="${c.status}" data-warranty="${DateUI.warranty(c.warranty_expiry_date).status}">
             <td><input type="checkbox" class="asset-row-checkbox" value="${c.id}" onchange="updateBulkDeleteBar()"></td>
-            <td style="font-size:12px;font-family:monospace;">${c.asset_code||'—'}</td>
-            <td style="font-size:12px;">${c.device_type||'—'}</td>
+            <td class="asset-compact-cell" style="font-size:12px;font-family:monospace;">${c.asset_code||'—'}</td>
+            <td class="asset-compact-cell" style="font-size:12px;">${c.device_type||'—'}</td>
             <td><strong style="font-family:monospace;">${c.computer_name||''}</strong></td>
             <td style="font-size:12px;">${c.location||'—'}</td>
             <td style="font-size:12px;">${c.brand||'—'}</td>
             <td style="font-size:12px;">${c.model||'—'}</td>
             <td style="font-size:12px;">${c.cpu||'—'}</td>
-            <td style="font-size:12px;">${c.ram||'—'}</td>
-            <td style="font-size:12px;">${c.ssd||'—'}</td>
+            <td class="asset-compact-cell" style="font-size:12px;">${c.ram||'—'}</td>
+            <td class="asset-compact-cell" style="font-size:12px;">${c.ssd||'—'}</td>
             <td style="font-size:12px;">${c.hdd||'—'}</td>
             <td style="font-size:12px;">${c.bitlocker||'—'}</td>
             <td class="asset-status-cell">${statusLabel[c.status]||c.status}</td>

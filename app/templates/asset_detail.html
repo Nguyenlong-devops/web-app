@@ -2,6 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  {% include 'partials/session_activity.html' %}
   <title>{{ computer.computer_name }} — Thông tin thiết bị</title>
   <link rel="stylesheet" href="{{ url_for('static',filename='css/asset-detail.css') }}">
 </head>

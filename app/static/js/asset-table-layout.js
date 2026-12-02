@@ -14,8 +14,6 @@
         const table = document.getElementById('assetTable');
         if (table) {
             // Keep status, username and actions readable; share the remaining width by weight.
-            const width = Math.max(1600, viewport.clientWidth);
-            if (table.style.width !== width + 'px') table.style.width = width + 'px';
             const columns = Array.from(table.querySelectorAll('col[data-weight]'));
             const fixedColumns = Array.from(table.querySelectorAll('col[data-fixed-width]'));
             const fixedWidth = fixedColumns.reduce((sum, col) => {
@@ -24,8 +22,12 @@
                 return sum + pixels;
             }, 0) || 156;
             const total = columns.reduce((sum, col) => sum + Number(col.dataset.weight), 0);
+            const minimum = col => Math.max(32, Number(col.dataset.weight) * 12);
+            const minimumWidth = columns.reduce((sum, col) => sum + minimum(col), 0);
+            const width = Math.max(2000, viewport.clientWidth, fixedWidth + minimumWidth);
+            if (table.style.width !== width + 'px') table.style.width = width + 'px';
             if (total) columns.forEach(col => {
-                const size = ((width - fixedWidth) * Number(col.dataset.weight) / total) + 'px';
+                const size = (minimum(col) + (width - fixedWidth - minimumWidth) * Number(col.dataset.weight) / total) + 'px';
                 if (col.style.width !== size) col.style.width = size;
             });
         }

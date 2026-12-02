@@ -1,0 +1,4 @@
+{% if session.get('user') %}
+<script id="session-activity-config" type="application/json">{{ {'user':session.get('user'),'csrfToken':session.get('csrf_token',''),'timeoutMs':900000} | tojson }}</script>
+<script defer src="{{ url_for('static',filename='js/session-activity.js') }}"></script>
+{% endif %}

@@ -11,7 +11,7 @@
     scrollbar-color: var(--border-strong, #bac6d6) var(--bg-secondary, #eef2f7);
 }
 #assetTableViewport::-webkit-scrollbar { width: 8px; height: 8px; }
-#assetTable { width: 100%; min-width: 1600px; table-layout: fixed; }
+#assetTable { width: 100%; min-width: 2000px; table-layout: fixed; }
 #assetTable th, #assetTable td {
     padding: 10px 8px;
     white-space: normal;
@@ -20,6 +20,8 @@
 }
 #assetTable th { font-size: 10px; letter-spacing: .025em; overflow-wrap: normal; }
 #assetTable td { font-size: 12px; }
+#assetTable .asset-compact-cell { white-space: nowrap; overflow-wrap: normal; }
+#assetTable th:nth-child(2), #assetTable th:nth-child(3), #assetTable th:nth-child(9), #assetTable th:nth-child(10) { white-space: nowrap; }
 #assetTable .asset-user-cell { padding-left: 12px; padding-right: 12px; white-space: nowrap; }
 #assetTable .asset-user-cell code {
     display: inline-block;

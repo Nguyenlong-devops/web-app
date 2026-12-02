@@ -1,5 +1,12 @@
 # Kiểm kê tài sản
 
+Phiên đăng nhập được gia hạn khi người dùng thực sự thao tác (nhập liệu, chuột,
+chạm hoặc cuộn, kể cả trong bảng/form). Portal, kiểm kê, thông tin QR sau đăng nhập
+và đổi mật khẩu dùng chung bộ theo dõi; tương tác giữa các tab cùng tài khoản được
+đồng bộ. Request gia hạn tối đa mỗi phút, có một lần gia hạn cuối sau thao tác;
+không ping liên tục khi để máy yên. Sau 15 phút không hoạt động sẽ báo hết phiên,
+giữ nội dung form trên trang. Phiên đã hết hạn không được khôi phục bằng heartbeat.
+
 ## Tem QR thiết bị trong mạng nội bộ
 
 Quản Lý Computer có hai trường **MAC LAN** và **MAC Wi-Fi** trong form thêm/sửa,

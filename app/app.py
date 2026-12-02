@@ -1014,6 +1014,15 @@ def login_required(f):
         return f(*args, **kwargs)
     return decorated
 
+@app.route('/api/session/keepalive', methods=['POST'])
+@login_required
+def session_keepalive():
+    # The normal session refresh renews the signed cookie; no AD call is necessary.
+    response = jsonify(status='success', idle_timeout_seconds=900)
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
 def admin_required(f):
     from functools import wraps
     @wraps(f)

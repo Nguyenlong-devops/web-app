@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="csrf-token" content="{{ session.get('csrf_token','') }}">
+  {% include 'partials/session_activity.html' %}
   <title>Kiểm kê tài sản — Infrastructure Portal</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/inventory.css') }}">
   <script id="inventory-config" type="application/json">{{ {'fields':fields,'outcomes':outcomes} | tojson }}</script>
