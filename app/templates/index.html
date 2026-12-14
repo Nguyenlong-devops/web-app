@@ -1416,6 +1416,18 @@
                         <option value="valid">Còn hạn trên 30 ngày</option>
                         <option value="unknown">Chưa có ngày hết hạn</option>
                     </select>
+                    <select id="assetLocationFilter" onchange="filterAssetTable()" aria-label="Lọc vị trí" style="height:30px;padding:0 8px;border:1px solid var(--border-strong);border-radius:var(--r-sm);font-size:12px;background:var(--card);color:var(--text);">
+                        <option value="">Tất cả vị trí</option>
+                        <option value="MTL">MTL</option>
+                        <option value="GOV">GOV</option>
+                        <option value="DAIKIN">DAIKIN</option>
+                        <option value="HUE">HUẾ</option>
+                    </select>
+                    <div id="assetStatusSummary" style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                        <span style="font-size:12px;color:var(--text-muted);">Đang sử dụng: <strong id="assetInUseCount">0</strong></span>
+                        <span style="color:var(--border-strong);">|</span>
+                        <span style="font-size:12px;color:var(--text-muted);">Lưu kho: <strong id="assetStorageCount">0</strong></span>
+                    </div>
                 </div>
             </div>
             <div id="assetBulkBar" class="content-card" style="padding:10px 16px;margin-bottom:8px;display:none;align-items:center;gap:12px;flex-wrap:wrap;background:var(--info-bg,#e7f1ff);">
@@ -3721,7 +3733,7 @@ function renderAssetTable(list) {
     }
     const statusLabel = {in_use:'<span class="badge badge-success">Đang dùng</span>', storage:'<span class="badge badge-secondary">Lưu kho</span>'};
     tbody.innerHTML = list.map(c=>`
-        <tr class="asset-selectable-row" tabindex="0" aria-selected="false" onclick="toggleAssetRowSelection(event,this)" onkeydown="toggleAssetRowSelection(event,this)" data-status="${c.status}" data-warranty="${DateUI.warranty(c.warranty_expiry_date).status}">
+        <tr class="asset-selectable-row" tabindex="0" aria-selected="false" onclick="toggleAssetRowSelection(event,this)" onkeydown="toggleAssetRowSelection(event,this)" data-status="${c.status}" data-location="${String(c.location||'').trim().toUpperCase()}" data-warranty="${DateUI.warranty(c.warranty_expiry_date).status}">
             <td><input type="checkbox" class="asset-row-checkbox" value="${c.id}" onchange="updateBulkDeleteBar()"></td>
             <td class="asset-compact-cell" style="font-size:12px;font-family:monospace;">${c.asset_code||'—'}</td>
             <td class="asset-compact-cell" style="font-size:12px;">${c.device_type||'—'}</td>
@@ -3844,14 +3856,27 @@ function filterAssetTable() {
     const f = document.getElementById('assetSearchInput').value.toUpperCase();
     const s = document.getElementById('assetStatusFilter').value;
     const warranty = document.getElementById('assetWarrantyFilter').value;
+    const location = document.getElementById('assetLocationFilter').value;
     const rows = document.getElementById('assetTable').getElementsByTagName('tr');
     for (let i=1;i<rows.length;i++) {
         const row = rows[i];
         const t = Array.from(row.getElementsByTagName('td')).map(c=>c.textContent).join(' ').toUpperCase();
         const st = row.dataset.status||'';
-        row.style.display = ((!f||t.includes(f))&&(!s||st===s)&&(!warranty||row.dataset.warranty===warranty))?'':'none';
+        row.style.display = ((!f||t.includes(f))&&(!s||st===s)&&(!warranty||row.dataset.warranty===warranty)&&(!location||row.dataset.location===location))?'':'none';
     }
+    updateAssetStatusSummary();
     updateBulkDeleteBar();
+}
+
+function updateAssetStatusSummary() {
+    const location = (document.getElementById('assetLocationFilter')?.value || '').toUpperCase();
+    const list = _allComputers.filter(c => !location || String(c.location || '').trim().toUpperCase() === location);
+    const inUse = list.filter(c => c.status === 'in_use').length;
+    const storage = list.filter(c => c.status === 'storage').length;
+    const inUseEl = document.getElementById('assetInUseCount');
+    const storageEl = document.getElementById('assetStorageCount');
+    if (inUseEl) inUseEl.textContent = inUse;
+    if (storageEl) storageEl.textContent = storage;
 }
 
 function filterDomainComputerTable() {
