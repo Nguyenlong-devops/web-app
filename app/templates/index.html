@@ -4222,9 +4222,18 @@ function loadHandoverInfo() {
     fetch('/api/user-computers/' + encodeURIComponent(username))
     .then(r=>r.json())
     .then(data=>{
-        const computers = data.computers || [];
+        // Biên bản bàn giao chỉ được lấy máy đang sử dụng và đã gán.
+        // Máy lưu kho vẫn có thể xuất hiện trong quản lý Computer nhưng không được đưa vào biên bản.
+        const allComputers = data.computers || [];
+        const computers = allComputers.filter(c => String(c.status || '').trim().toLowerCase() === 'in_use');
+        const noComputerHint = document.getElementById('ho_no_computer_hint');
+        noComputerHint.textContent = 'Nhân viên này chưa được gán thiết bị đang sử dụng nào.';
         if (computers.length === 0) {
-            document.getElementById('ho_no_computer_hint').style.display = '';
+            if (allComputers.length > 0) {
+                noComputerHint.textContent =
+                    'Nhân viên này chỉ có máy lưu kho hoặc chưa có máy đang sử dụng được gán.';
+            }
+            noComputerHint.style.display = '';
         } else {
             computers.forEach(c => hoAddDeviceRow(c));
         }
