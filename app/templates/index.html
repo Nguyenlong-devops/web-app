@@ -4113,6 +4113,15 @@ function deleteComputer(id, name) {
 
 function importComputerCSV(input) {
     const file = input.files[0]; if(!file) return;
+    const shouldImport = window.confirm(
+        `Bạn có chắc muốn import file "${file.name}"?\n\n` +
+        'Hệ thống sẽ thêm mới hoặc cập nhật máy theo mã tài sản. Nếu chọn nhầm file, bấm Hủy để quay lại và chọn file khác.'
+    );
+    if (!shouldImport) {
+        input.value = '';
+        showToast('Đã hủy import, chưa có dữ liệu nào thay đổi.', 'info');
+        return;
+    }
     const form = new FormData(); form.append('file', file);
     showLoading();
     fetch('/api/import-computers', {method:'POST', body:form})

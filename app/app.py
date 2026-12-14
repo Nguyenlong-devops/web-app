@@ -1444,13 +1444,13 @@ def index():
                 SELECT c.id, c.computer_name, c.cpu, c.ram, c.status, c.asset_code,
                        c.device_type, c.brand, c.model, c.ssd, c.hdd, c.bitlocker, c.location
                 FROM user_computers uc JOIN computers c ON c.id = uc.computer_id
-                WHERE uc.sam_account_name = %s ORDER BY c.id DESC
+                WHERE LOWER(TRIM(uc.sam_account_name)) = LOWER(TRIM(%s)) ORDER BY c.id DESC
             """, (my_user,))
             my_computers = cur.fetchall()
 
             cur.execute("""
                 SELECT us.software_key, COALESCE(us.quantity,1), us.assigned_at
-                FROM user_software us WHERE us.sam_account_name = %s ORDER BY us.id DESC
+                FROM user_software us WHERE LOWER(TRIM(us.sam_account_name)) = LOWER(TRIM(%s)) ORDER BY us.id DESC
             """, (my_user,))
             my_licenses = cur.fetchall()
     except Exception as e:
@@ -2426,7 +2426,7 @@ def api_user_licenses(username):
         return jsonify({"status": "error", "message": "Bạn không có quyền xem license của tài khoản khác."}), 403
     conn = get_db_connection()
     cur  = conn.cursor()
-    cur.execute("SELECT software_key, quantity FROM user_software WHERE sam_account_name=%s", (username,))
+    cur.execute("SELECT software_key, quantity FROM user_software WHERE LOWER(TRIM(sam_account_name)) = LOWER(TRIM(%s))", (username,))
     rows = cur.fetchall()
     cur.close()
     conn.close()
@@ -3235,7 +3235,7 @@ def api_get_user_computers(username):
             SELECT c.id, c.computer_name, c.cpu, c.ram, c.status,
                    c.asset_code, c.device_type, c.brand, c.model, c.ssd, c.hdd, c.bitlocker, c.location
             FROM user_computers uc JOIN computers c ON c.id=uc.computer_id
-            WHERE uc.sam_account_name=%s
+            WHERE LOWER(TRIM(uc.sam_account_name)) = LOWER(TRIM(%s))
             ORDER BY c.id DESC
         """, (username,))
         rows = cur.fetchall()
@@ -3273,13 +3273,13 @@ def api_assign_computer():
         # Một máy chỉ được gán cho 1 user tại 1 thời điểm — kiểm tra trước khi gán
         cur.execute("SELECT sam_account_name FROM user_computers WHERE computer_id=%s", (computer_id,))
         existing = cur.fetchone()
-        if existing and existing[0] != username:
+        if existing and existing[0].strip().casefold() != username.strip().casefold():
             return jsonify({
                 "status": "error",
                 "message": f"Thiết bị {device_label} đang được gán cho user \"{existing[0]}\". "
                            f"Vui lòng thu hồi khỏi \"{existing[0]}\" trước khi gán cho user khác."
             })
-        if existing and existing[0] == username:
+        if existing and existing[0].strip().casefold() == username.strip().casefold():
             return jsonify({"status": "success"})  # đã gán sẵn cho đúng user này, không cần làm gì thêm
 
         cur.execute("INSERT INTO user_computers (sam_account_name,computer_id) VALUES (%s,%s) ON CONFLICT DO NOTHING",
@@ -3308,7 +3308,7 @@ def api_unassign_computer():
         cur.execute("SELECT computer_name, asset_code FROM computers WHERE id=%s", (data['computer_id'],))
         row = cur.fetchone()
         device_label = f"{row[0]}" + (f" (Mã: {row[1]})" if row and row[1] else "") if row else f"id={data['computer_id']}"
-        cur.execute("DELETE FROM user_computers WHERE sam_account_name=%s AND computer_id=%s",
+        cur.execute("DELETE FROM user_computers WHERE LOWER(TRIM(sam_account_name)) = LOWER(TRIM(%s)) AND computer_id=%s",
                     (data['username'], data['computer_id']))
         conn.commit()
         write_log(session['user'], 'UNASSIGN_COMPUTER', target=data['username'],
@@ -3396,7 +3396,7 @@ def api_revoke_license_direct():
     cur  = conn.cursor()
     try:
         cur.execute(
-            "SELECT id, quantity FROM user_software WHERE sam_account_name=%s AND software_key=%s ORDER BY id DESC LIMIT 1",
+            "SELECT id, quantity FROM user_software WHERE LOWER(TRIM(sam_account_name)) = LOWER(TRIM(%s)) AND software_key=%s ORDER BY id DESC LIMIT 1",
             (username, software_key)
         )
         row = cur.fetchone()
