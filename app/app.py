@@ -893,6 +893,10 @@ def _fetch_and_cache_ad_data(cfg, domain_key):
         # container sẽ ẩn nhầm các group đó, khiến chúng "biến mất" khỏi web dù vẫn tồn tại
         # trên AD thật (bug đã gặp: tạo group MKT/TCKT trong CN=Users -> web không hiển thị).
         _default_group_names = (
+            "'Administrators','Users','Guests','Account Operators','Server Operators','Print Operators','Backup Operators','Replicator',"
+            "'Network Configuration Operators','Performance Monitor Users','Performance Log Users','Distributed COM Users',"
+            "'IIS_IUSRS','Cryptographic Operators','Event Log Readers','Certificate Service DCOM Access','Remote Desktop Users',"
+            "'Remote Management Users','Hyper-V Administrators','Access Control Assistance Operators',"
             "'Domain Computers','Domain Controllers','Domain Guests','Domain Users',"
             "'Domain Admins','Enterprise Admins','Schema Admins','Group Policy Creator Owners',"
             "'Read-only Domain Controllers','Enterprise Read-only Domain Controllers',"
@@ -907,8 +911,7 @@ def _fetch_and_cache_ad_data(cfg, domain_key):
             "@{Name='Groups';Expression={($_.MemberOf | ForEach-Object {($_ -split ',')[0] -replace 'CN=', ''}) -join ','}}; "
             f"$defaultNames = @({_default_group_names}); "
             "$g = Get-ADGroup -Filter * -Properties DistinguishedName,Description | "
-            "Where-Object { $_.Name -eq 'Administrators' -or "
-            "($_.DistinguishedName -notmatch ',CN=Builtin,' -and $_.Name -notin $defaultNames) } | "
+            "Where-Object { $_.DistinguishedName -notmatch ',CN=Builtin,' -and $_.Name -notin $defaultNames } | "
             "Select-Object SamAccountName, Name, DistinguishedName, Description | Sort-Object Name; "
             "@{ users = @($u); groups = @($g) } | ConvertTo-Json -Compress -Depth 6"
         )
@@ -2528,6 +2531,10 @@ def api_get_groups():
     # Cùng logic loại trừ như get_ad_users_and_groups() ở trên: loại theo TÊN group hệ thống
     # mặc định, không loại theo container CN=Users (admin có thể tạo group thật ở đó).
     _default_group_names = (
+        "'Administrators','Users','Guests','Account Operators','Server Operators','Print Operators','Backup Operators','Replicator',"
+        "'Network Configuration Operators','Performance Monitor Users','Performance Log Users','Distributed COM Users',"
+        "'IIS_IUSRS','Cryptographic Operators','Event Log Readers','Certificate Service DCOM Access','Remote Desktop Users',"
+        "'Remote Management Users','Hyper-V Administrators','Access Control Assistance Operators',"
         "'Domain Computers','Domain Controllers','Domain Guests','Domain Users',"
         "'Domain Admins','Enterprise Admins','Schema Admins','Group Policy Creator Owners',"
         "'Read-only Domain Controllers','Enterprise Read-only Domain Controllers',"
@@ -2539,8 +2546,7 @@ def api_get_groups():
     ps_cmd = (
         f"$defaultNames = @({_default_group_names}); "
         "Get-ADGroup -Filter * -Properties DistinguishedName | "
-        "Where-Object { $_.Name -eq 'Administrators' -or "
-        "($_.DistinguishedName -notmatch 'CN=Builtin' -and $_.Name -notin $defaultNames) } | "
+        "Where-Object { $_.DistinguishedName -notmatch 'CN=Builtin' -and $_.Name -notin $defaultNames } | "
         "Select-Object -ExpandProperty Name | Sort-Object | ConvertTo-Json -Compress"
     )
     out, err, ec = run_powershell_ssh(ps_cmd, cfg, return_stderr=True)
