@@ -41,11 +41,11 @@ def register_asset_qr(app, get_db_connection, admin_required):
         finally:
             conn.close()
 
-    def qr_bytes(link):
+    def qr_bytes(link, border=4):
         import qrcode
         from qrcode.image.svg import SvgPathImage
         output = io.BytesIO()
-        qrcode.make(link, image_factory=SvgPathImage, box_size=10, border=4).save(output)
+        qrcode.make(link, image_factory=SvgPathImage, box_size=10, border=border).save(output)
         return output.getvalue()
 
     def selected_computers():
@@ -92,7 +92,8 @@ def register_asset_qr(app, get_db_connection, admin_required):
         for computer in computers:
             cid = computer['id']
             link = asset_link(cid)
-            labels.append({**computer, 'qr_src': 'data:image/svg+xml;base64,' + base64.b64encode(qr_bytes(link)).decode('ascii')})
+            qr_border = 2 if layout == 'dk11201' else 4
+            labels.append({**computer, 'qr_src': 'data:image/svg+xml;base64,' + base64.b64encode(qr_bytes(link, border=qr_border)).decode('ascii')})
         template = 'asset_qr_roll.html' if layout == 'dk22211' else ('asset_qr_dk11201.html' if layout == 'dk11201' else 'asset_qr_bulk.html')
         return render_template(template,
             labels=labels, sheets=[labels[i:i+99] for i in range(0,len(labels),99)],
