@@ -3,7 +3,7 @@
 
 /* Keep the editor scrollbar inside the rounded dialog frame. */
 dialog{overflow:hidden}
-#editor{display:flex;flex-direction:column}
-#editor > .heading,#editor > p{flex:0 0 auto}
+#editor[open]{display:flex;flex-direction:column}
+#editor[open] > .heading,#editor[open] > p{flex:0 0 auto}
 #editor > form{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a7b7ca transparent}
 .actions{bottom:0}
