@@ -11,8 +11,8 @@ button,.button{display:inline-block;font:inherit;font-weight:600;border:0;border
 .diecut-label{width:29mm;height:90mm;padding:1.5mm 1.25mm .5mm;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;background:#fff;color:#000;outline:1px dashed #abb7c7;break-inside:avoid}
 .qr-item{width:26.5mm;height:22mm;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow:hidden}
 .qr-item + .qr-item{border-top:.25mm dashed #aeb7c4}
-.qr-item h2{width:26.5mm;height:3mm;line-height:3mm;flex:none;margin:0;font-size:6pt;font-weight:700;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;text-align:center;letter-spacing:-.05pt}
-.qr-item img{width:19.2mm;height:19.2mm;flex:none;display:block;margin-top:-.2mm}
+.qr-item h2{width:26.5mm;height:3mm;line-height:2.4mm;flex:none;margin:0;display:flex;align-items:flex-end;justify-content:center;font-size:6pt;font-weight:700;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;text-align:center;letter-spacing:-.05pt}
+.qr-item img{width:19.2mm;height:19.2mm;flex:none;display:block;margin-top:0}
 @media screen and (max-width:760px){.print-tools{margin:12px;padding:16px}}
 @page{size:29mm 90mm;margin:0}
 @media print{
