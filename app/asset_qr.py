@@ -85,7 +85,7 @@ def register_asset_qr(app, get_db_connection, admin_required):
     @admin_required
     def bulk_labels():
         layout = request.args.get('layout', 'a4')
-        if layout not in ('a4', 'dk22211'):
+        if layout not in ('a4', 'dk22211', 'dk11201'):
             abort(400, 'Khổ tem không hợp lệ.')
         computers = selected_computers()
         labels = []
@@ -93,8 +93,10 @@ def register_asset_qr(app, get_db_connection, admin_required):
             cid = computer['id']
             link = asset_link(cid)
             labels.append({**computer, 'qr_src': 'data:image/svg+xml;base64,' + base64.b64encode(qr_bytes(link)).decode('ascii')})
-        return render_template('asset_qr_roll.html' if layout == 'dk22211' else 'asset_qr_bulk.html',
+        template = 'asset_qr_roll.html' if layout == 'dk22211' else ('asset_qr_dk11201.html' if layout == 'dk11201' else 'asset_qr_bulk.html')
+        return render_template(template,
             labels=labels, sheets=[labels[i:i+99] for i in range(0,len(labels),99)],
+            label_groups=[labels[i:i+4] for i in range(0, len(labels), 4)],
             count=len(labels), base_link=asset_link(labels[0]['id']),
             selection_ids=','.join(str(c['id']) for c in computers))
 

@@ -13,6 +13,7 @@
     <a class="button" href="{{ url_for('asset_qr.brother_csv',ids=selection_ids) }}">Tải CSV cho P-touch Editor</a>
     <button type="button" onclick="window.print()">In cuộn / Lưu PDF</button>
     <a href="{{ url_for('asset_qr.bulk_labels',ids=selection_ids) }}">Chuyển sang A4</a>
+    <a href="{{ url_for('asset_qr.bulk_labels',ids=selection_ids,layout='dk11201') }}">In DK-11201</a>
   </div>
   <details open><summary>Cách in hàng loạt bằng P-touch Editor</summary>
     <ol>

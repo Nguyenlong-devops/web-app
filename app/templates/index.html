@@ -1433,7 +1433,8 @@
             <div id="assetBulkBar" class="content-card" style="padding:10px 16px;margin-bottom:8px;display:none;align-items:center;gap:12px;flex-wrap:wrap;background:var(--info-bg,#e7f1ff);">
                 <span id="assetBulkCount" style="font-size:13px;font-weight:600;"></span>
                 <button class="btn btn-primary btn-sm" onclick="printSelectedAssetQRs()">▦ In QR đã chọn</button>
-                <button class="btn btn-ghost btn-sm" onclick="printSelectedAssetQRs('dk22211')">In cuộn Brother 29 mm</button>
+                <button class="btn btn-ghost btn-sm" onclick="printSelectedAssetQRs('dk22211')">In cuộn Brother DK-22211</button>
+                <button class="btn btn-ghost btn-sm" onclick="printSelectedAssetQRs('dk11201')">In DK-11201 (4 QR/nhãn)</button>
                 <button class="btn btn-ghost btn-sm" onclick="printSelectedAssetQRs('brother-csv')">Xuất CSV P-touch</button>
                 <button class="btn btn-danger btn-sm" onclick="bulkDeleteSelectedAssets()">🗑 Xoá đã chọn</button>
                 <button class="btn btn-ghost btn-sm" onclick="toggleSelectAllAssets({checked:false})">Bỏ chọn</button>
@@ -3825,7 +3826,7 @@ function printSelectedAssetQRs(mode = 'a4') {
         link.href = '/assets/qr/brother.csv?' + new URLSearchParams(params);
         link.download = 'brother-dk22211-assets.csv';
     } else {
-        params.layout = mode === 'dk22211' ? 'dk22211' : 'a4';
+        params.layout = mode === 'dk22211' || mode === 'dk11201' ? mode : 'a4';
         link.href = '/assets/qr/print?' + new URLSearchParams(params);
         link.target = '_blank'; link.rel = 'noopener';
     }

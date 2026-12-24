@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brother DK-11201 — {{ count }} tem</title>
+<link rel="stylesheet" href="{{ url_for('static',filename='css/asset-qr-dk11201.css') }}"></head>
+<body>
+<header class="print-tools">
+  <a href="/">← Portal</a>
+  <h1>Brother QL-820NWB · DK-11201</h1>
+  <p>{{ count }} QR · In 4 QR trên mỗi nhãn 29 × 90 mm · Tự cắt sau khi in.</p>
+  <p>Kiểm tra địa chỉ QR trước khi in: <strong>{{ base_link }}</strong></p>
+  <p id="local-warning" class="warning" hidden>QR đang dùng localhost. Mở portal bằng IP/tên miền nội bộ mà điện thoại truy cập được trước khi in.</p>
+  <div class="actions">
+    <a class="button" href="{{ url_for('asset_qr.brother_csv',ids=selection_ids) }}">Tải CSV cho P-touch Editor</a>
+    <button type="button" onclick="window.print()">In tem / Lưu PDF</button>
+    <a href="{{ url_for('asset_qr.bulk_labels',ids=selection_ids,layout='dk22211') }}">Chuyển sang DK-22211</a>
+    <a href="{{ url_for('asset_qr.bulk_labels',ids=selection_ids) }}">Chuyển sang A4</a>
+  </div>
+  <p>Trong driver Brother, chọn khổ <strong>29 × 90 mm</strong>. Mỗi nhãn chứa tối đa 4 QR; sau khi in hãy tự cắt theo từng QR.</p>
+</header>
+<main class="diecut-labels">{% for group in label_groups %}<article class="diecut-label">{% for label in group %}<div class="qr-item"><h2 title="{{ label.computer_name }}">{{ label.computer_name }}</h2><img src="{{ label.qr_src }}" alt="QR {{ label.computer_name }}" width="68" height="68"></div>{% endfor %}</article>{% endfor %}</main>
+<script>if(['localhost','127.0.0.1','[::1]'].includes(new URL({{ base_link|tojson }}).hostname))document.getElementById('local-warning').hidden=false;</script>
+</body></html>
