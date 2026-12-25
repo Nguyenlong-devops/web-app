@@ -1432,10 +1432,15 @@
             </div>
             <div id="assetBulkBar" class="content-card" style="padding:10px 16px;margin-bottom:8px;display:none;align-items:center;gap:12px;flex-wrap:wrap;background:var(--info-bg,#e7f1ff);">
                 <span id="assetBulkCount" style="font-size:13px;font-weight:600;"></span>
-                <button class="btn btn-primary btn-sm" onclick="printSelectedAssetQRs()">▦ In QR đã chọn</button>
-                <button class="btn btn-ghost btn-sm" onclick="printSelectedAssetQRs('dk22211')">In cuộn Brother DK-22211</button>
-                <button class="btn btn-ghost btn-sm" onclick="printSelectedAssetQRs('dk11201')">In DK-11201 (4 QR/nhãn)</button>
-                <button class="btn btn-ghost btn-sm" onclick="printSelectedAssetQRs('brother-csv')">Xuất CSV P-touch</button>
+                <div style="position:relative;display:inline-block;">
+                    <button class="btn btn-primary btn-sm" type="button" onclick="toggleAssetPrintMenu(event)">▦ In QR <span aria-hidden="true">⌄</span></button>
+                    <div id="assetPrintMenu" hidden style="position:absolute;left:0;top:calc(100% + 6px);z-index:30;min-width:210px;padding:5px;background:var(--card,#fff);border:1px solid var(--border-strong,#cbd6e5);border-radius:10px;box-shadow:0 12px 28px rgba(20,45,78,.18);">
+                        <button type="button" class="btn btn-ghost btn-sm" style="display:block;width:100%;text-align:left;" onclick="chooseAssetPrintMode('a4')">In QR A4</button>
+                        <button type="button" class="btn btn-ghost btn-sm" style="display:block;width:100%;text-align:left;" onclick="chooseAssetPrintMode('dk22211')">In cuộn Brother DK-22211</button>
+                        <button type="button" class="btn btn-ghost btn-sm" style="display:block;width:100%;text-align:left;" onclick="chooseAssetPrintMode('dk11201')">In DK-11201 (4 QR/nhãn)</button>
+                        <button type="button" class="btn btn-ghost btn-sm" style="display:block;width:100%;text-align:left;" onclick="chooseAssetPrintMode('brother-csv')">Xuất CSV P-touch</button>
+                    </div>
+                </div>
                 <button class="btn btn-danger btn-sm" onclick="bulkDeleteSelectedAssets()">🗑 Xoá đã chọn</button>
                 <button class="btn btn-ghost btn-sm" onclick="toggleSelectAllAssets({checked:false})">Bỏ chọn</button>
             </div>
@@ -3832,6 +3837,23 @@ function printSelectedAssetQRs(mode = 'a4') {
     }
     link.click();
 }
+
+function toggleAssetPrintMenu(event) {
+    event.stopPropagation();
+    const menu = document.getElementById('assetPrintMenu');
+    if (menu) menu.hidden = !menu.hidden;
+}
+
+function chooseAssetPrintMode(mode) {
+    const menu = document.getElementById('assetPrintMenu');
+    if (menu) menu.hidden = true;
+    printSelectedAssetQRs(mode);
+}
+
+document.addEventListener('click', event => {
+    const menu = document.getElementById('assetPrintMenu');
+    if (menu && !menu.hidden && !menu.parentElement.contains(event.target)) menu.hidden = true;
+});
 
 function bulkDeleteSelectedAssets() {
     const ids = Array.from(document.querySelectorAll('#assetTableBody .asset-row-checkbox:checked')).map(cb => parseInt(cb.value, 10));
