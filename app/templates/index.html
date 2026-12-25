@@ -1432,17 +1432,24 @@
             </div>
             <div id="assetBulkBar" class="content-card" style="padding:10px 16px;margin-bottom:8px;display:none;align-items:center;gap:12px;flex-wrap:wrap;background:var(--info-bg,#e7f1ff);">
                 <span id="assetBulkCount" style="font-size:13px;font-weight:600;"></span>
-                <div style="position:relative;display:inline-block;">
-                    <button class="btn btn-primary btn-sm" type="button" onclick="toggleAssetPrintMenu(event)">▦ In QR <span aria-hidden="true">⌄</span></button>
-                    <div id="assetPrintMenu" hidden style="position:absolute;left:0;top:calc(100% + 6px);z-index:30;min-width:210px;padding:5px;background:var(--card,#fff);border:1px solid var(--border-strong,#cbd6e5);border-radius:10px;box-shadow:0 12px 28px rgba(20,45,78,.18);">
-                        <button type="button" class="btn btn-ghost btn-sm" style="display:block;width:100%;text-align:left;" onclick="chooseAssetPrintMode('a4')">In QR A4</button>
-                        <button type="button" class="btn btn-ghost btn-sm" style="display:block;width:100%;text-align:left;" onclick="chooseAssetPrintMode('dk22211')">In cuộn Brother DK-22211</button>
-                        <button type="button" class="btn btn-ghost btn-sm" style="display:block;width:100%;text-align:left;" onclick="chooseAssetPrintMode('dk11201')">In DK-11201 (4 QR/nhãn)</button>
-                        <button type="button" class="btn btn-ghost btn-sm" style="display:block;width:100%;text-align:left;" onclick="chooseAssetPrintMode('brother-csv')">Xuất CSV P-touch</button>
-                    </div>
-                </div>
+                <button class="btn btn-primary btn-sm" type="button" onclick="openAssetPrintModal()">▦ In QR</button>
                 <button class="btn btn-danger btn-sm" onclick="bulkDeleteSelectedAssets()">🗑 Xoá đã chọn</button>
                 <button class="btn btn-ghost btn-sm" onclick="toggleSelectAllAssets({checked:false})">Bỏ chọn</button>
+            </div>
+            <div id="assetPrintModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="assetPrintModalTitle" onclick="if(event.target===this)closeModal('assetPrintModal')">
+                <div class="modal-content" style="max-width:440px;overflow:hidden;" onclick="event.stopPropagation()">
+                    <div class="modal-header">
+                        <div class="modal-title" id="assetPrintModalTitle">In QR đã chọn</div>
+                        <button class="close-btn" type="button" onclick="closeModal('assetPrintModal')" aria-label="Đóng">✕</button>
+                    </div>
+                    <div class="modal-body" style="display:grid;gap:10px;">
+                        <p style="margin:0 0 4px;color:var(--text-soft);font-size:13px;">Chọn định dạng muốn in hoặc xuất dữ liệu:</p>
+                        <button type="button" class="btn btn-primary" onclick="chooseAssetPrintMode('a4')">In QR A4</button>
+                        <button type="button" class="btn btn-secondary" onclick="chooseAssetPrintMode('dk22211')">In cuộn Brother DK-22211</button>
+                        <button type="button" class="btn btn-secondary" onclick="chooseAssetPrintMode('dk11201')">In DK-11201 (4 QR/nhãn)</button>
+                        <button type="button" class="btn btn-secondary" onclick="chooseAssetPrintMode('brother-csv')">Xuất CSV P-touch</button>
+                    </div>
+                </div>
             </div>
             <div class="content-card asset-table-card">
                 <div class="table-container" id="assetTableViewport" tabindex="0" role="region" aria-label="Danh sách tài sản, có thể cuộn">
@@ -3838,22 +3845,15 @@ function printSelectedAssetQRs(mode = 'a4') {
     link.click();
 }
 
-function toggleAssetPrintMenu(event) {
-    event.stopPropagation();
-    const menu = document.getElementById('assetPrintMenu');
-    if (menu) menu.hidden = !menu.hidden;
+function openAssetPrintModal() {
+    const modal = document.getElementById('assetPrintModal');
+    if (modal) modal.classList.add('show');
 }
 
 function chooseAssetPrintMode(mode) {
-    const menu = document.getElementById('assetPrintMenu');
-    if (menu) menu.hidden = true;
+    closeModal('assetPrintModal');
     printSelectedAssetQRs(mode);
 }
-
-document.addEventListener('click', event => {
-    const menu = document.getElementById('assetPrintMenu');
-    if (menu && !menu.hidden && !menu.parentElement.contains(event.target)) menu.hidden = true;
-});
 
 function bulkDeleteSelectedAssets() {
     const ids = Array.from(document.querySelectorAll('#assetTableBody .asset-row-checkbox:checked')).map(cb => parseInt(cb.value, 10));
